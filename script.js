@@ -502,6 +502,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     syncContactMethod();
 
     const inquirySteps = [...contactForm.querySelectorAll('[data-inquiry-step]')];
+    const hasStepper = inquirySteps.length > 0;
     const stepIndicators = [...contactForm.querySelectorAll('[data-step-indicator]')];
     const stepTitle = $('#inquiryStepTitle');
     const nextStepBtn = contactForm.querySelector('.inquiry-next');
@@ -514,9 +515,14 @@ document.addEventListener('DOMContentLoaded',()=>{
       budget: contactForm.querySelector('[data-review="budget"]'),
       message: contactForm.querySelector('[data-review="message"]')
     };
-    let currentInquiryStep = 1;
+    let currentInquiryStep = hasStepper ? 1 : 3;
     const stepTitles = ['Tell me who you are', 'Shape the project brief', 'Review and send your enquiry'];
     const renderInquiryStep = (step) => {
+      if (!hasStepper) {
+        currentInquiryStep = 3;
+        if (submitBtn) submitBtn.closest('.form-bottom').hidden = false;
+        return;
+      }
       currentInquiryStep = step;
       inquirySteps.forEach((element) => {
         const isActive = Number(element.dataset.inquiryStep) === step;
@@ -547,12 +553,12 @@ document.addEventListener('DOMContentLoaded',()=>{
       }
       if (nextStepBtn) nextStepBtn.hidden = step === 3;
       if (submitBtn) submitBtn.closest('.form-bottom').hidden = step !== 3;
-      if (step === 3) {
-        reviewValues.name.textContent = nameInput.value.trim() || '—';
-        reviewValues.email.textContent = emailInput.value.trim() || '—';
-        reviewValues.service.textContent = serviceSelect.value || '—';
-        reviewValues.budget.textContent = budgetInput.value || 'Not specified';
-        reviewValues.message.textContent = messageInput.value.trim() || '—';
+      if (step === 3 && reviewValues.name) {
+        reviewValues.name.textContent = nameInput?.value.trim() || '—';
+        reviewValues.email.textContent = emailInput?.value.trim() || '—';
+        reviewValues.service.textContent = serviceSelect?.value || '—';
+        reviewValues.budget.textContent = budgetInput?.value || 'Not specified';
+        reviewValues.message.textContent = messageInput?.value.trim() || '—';
       }
     };
     const validateInquiryStep = (step) => {
@@ -580,26 +586,374 @@ document.addEventListener('DOMContentLoaded',()=>{
         if (privacyError) privacyError.textContent = '';
       }
     });
-    renderInquiryStep(1);
+    renderInquiryStep(hasStepper ? 1 : 3);
+
+    const OWNER_RECIPIENT = 'muhammadhasnayn007@gmail.com';
+    const submitBtnText = submitBtn?.querySelector('.btn-text');
+    const origSubmitLabel = submitBtnText ? submitBtnText.textContent : 'SUBMIT INQUIRY';
+    let supportsDisplayTransition;
+    const canTransitionDisplay = () => {
+      if (supportsDisplayTransition !== undefined) return supportsDisplayTransition;
+      if (!window.CSS?.supports?.('transition-behavior', 'allow-discrete') || !document.body) {
+        supportsDisplayTransition = false;
+        return false;
+      }
+      const probe = document.createElement('div');
+      probe.style.cssText = 'transition: display 1s allow-discrete !important; display: block; position: absolute; visibility: hidden; pointer-events: none;';
+      document.body.appendChild(probe);
+      getComputedStyle(probe).display;
+      probe.style.display = 'none';
+      supportsDisplayTransition = getComputedStyle(probe).display === 'block';
+      probe.remove();
+      return supportsDisplayTransition;
+    };
+
+    const showNoticeElement = (el) => {
+      if (!el) return;
+      el.removeAttribute('data-closing');
+      el.style.removeProperty('display');
+      el.style.removeProperty('background-color');
+      el.style.removeProperty('border');
+      el.style.removeProperty('color');
+      el.hidden = false;
+    };
+
+    const hideNoticeElement = async (el) => {
+      if (!el || el.hidden) return;
+      if (canTransitionDisplay()) {
+        el.hidden = true;
+      } else {
+        el.setAttribute('data-closing', '');
+        const animations = typeof el.getAnimations === 'function' ? el.getAnimations() : [];
+        if (animations.length > 0) {
+          await Promise.race([
+            Promise.allSettled(animations.map((a) => a.finished)),
+            new Promise((resolve) => setTimeout(resolve, 600))
+          ]);
+        }
+        if (el.hasAttribute('data-closing')) {
+          el.removeAttribute('data-closing');
+          el.hidden = true;
+        }
+      }
+    };
+
+    const buildDirectMailtoUrl = (payload, referenceId = '') => {
+      const refTag = referenceId ? ` [${referenceId}]` : '';
+      const mailSubject = encodeURIComponent(`[Portfolio Inquiry]${refTag} ${payload.subject || 'Project Enquiry'} - ${payload.name || 'Client'}`);
+      const detailLines = [
+        referenceId ? `Reference ID: ${referenceId}` : null,
+        `Name: ${payload.name || ''}`,
+        `Email: ${payload.email || ''}`,
+        `Service: ${payload.service || 'General Project'}`,
+        payload.contactMethod === 'WhatsApp' && payload.whatsapp ? `WhatsApp: ${payload.whatsapp}` : null,
+        payload.budget ? `Budget: ${payload.budget}` : null,
+        payload.timeline ? `Timeline: ${payload.timeline}` : null,
+        payload.websiteUrl ? `Website: ${payload.websiteUrl}` : null,
+        '',
+        'Project Details:',
+        String(payload.message || '').slice(0, 1200)
+      ].filter((line) => line !== null).join('\n');
+      return `mailto:${OWNER_RECIPIENT}?subject=${mailSubject}&body=${encodeURIComponent(detailLines)}`;
+    };
+
+    const buildPayloadSignature = (payload) => [
+      payload.name,
+      payload.email,
+      payload.subject,
+      payload.service,
+      payload.message
+    ].map((v) => String(v || '').trim().toLowerCase()).join('|');
+
+    const getStatusIconSvg = (status, spin = false) => {
+      if (status === 'success') {
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.4 2.4 4.8-5.2"/></svg>';
+      }
+      if (status === 'pending') {
+        return spin
+          ? '<svg class="delivery-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3.2-6.9"/></svg>'
+          : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+      }
+      if (status === 'info') {
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>';
+      }
+      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6"/><path d="m9 9 6 6"/></svg>';
+    };
+
+    let pendingDeliveryState = null;
+    const deliveredHistory = new Map();
+    let isDeliveryInFlight = false;
+    let lastRetryAt = 0;
+
+    const renderDeliveryNotice = ({
+      status,
+      title,
+      message,
+      referenceId = '',
+      canRetry = false,
+      retrying = false,
+      mailtoUrl = '',
+      spinningIcon = false,
+      scrollIntoView = true
+    }) => {
+      if (!alertBox) return;
+      const statusMeta = {
+        success: { cls: 'form-alert delivery-notice success is-success', label: 'Success', role: 'status', live: 'polite' },
+        pending: { cls: 'form-alert delivery-notice pending is-pending', label: 'Pending', role: 'status', live: 'polite' },
+        failed: { cls: 'form-alert delivery-notice error is-failed', label: 'Failed', role: 'alert', live: 'assertive' },
+        info: { cls: 'form-alert delivery-notice is-info', label: 'Notice', role: 'status', live: 'polite' }
+      }[status] || { cls: 'form-alert delivery-notice error is-failed', label: 'Failed', role: 'alert', live: 'assertive' };
+
+      alertBox.className = statusMeta.cls;
+      alertBox.setAttribute('role', statusMeta.role);
+      alertBox.setAttribute('aria-live', statusMeta.live);
+      alertBox.setAttribute('aria-atomic', 'true');
+
+      const refHtml = referenceId
+        ? `<span class="delivery-ref-pill">Ref: ${escapeHtml(referenceId)}</span>`
+        : '';
+
+      const actionsParts = [];
+      if (canRetry) {
+        const retryIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M3 21v-5h5"/><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>';
+        actionsParts.push(
+          `<button type="button" class="delivery-action-btn delivery-retry-btn" id="deliveryRetryBtn"${retrying ? ' disabled aria-disabled="true"' : ''}>${retryIcon}<span>${retrying ? 'Retrying Email…' : 'Retry Email'}</span></button>`
+        );
+      }
+      if (mailtoUrl) {
+        const mailIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>';
+        actionsParts.push(
+          `<a href="${escapeHtml(mailtoUrl)}" class="delivery-action-btn delivery-direct-link" id="directEmailFallback">${mailIcon}<span>Send Direct Email ↗</span></a>`
+        );
+      }
+
+      const actionsHtml = actionsParts.length
+        ? `<div class="delivery-notice-actions">${actionsParts.join('')}</div>`
+        : '';
+
+      alertBox.innerHTML = `
+        <div class="delivery-notice-icon" aria-hidden="true">${getStatusIconSvg(status, spinningIcon)}</div>
+        <div class="delivery-notice-body">
+          <div class="delivery-notice-header">
+            <span class="delivery-status-badge"><span class="delivery-status-dot" aria-hidden="true"></span><span>${statusMeta.label}</span></span>
+            ${refHtml}
+          </div>
+          <p class="delivery-notice-title">${escapeHtml(title)}</p>
+          <p class="delivery-notice-message">${escapeHtml(message)}</p>
+          ${actionsHtml}
+        </div>
+        <button type="button" class="delivery-dismiss-btn" aria-label="Dismiss delivery notice">&times;</button>
+      `;
+
+      showNoticeElement(alertBox);
+
+      const dismissBtn = alertBox.querySelector('.delivery-dismiss-btn');
+      dismissBtn?.addEventListener('click', () => {
+        void hideNoticeElement(alertBox);
+      });
+
+      const retryBtn = alertBox.querySelector('#deliveryRetryBtn');
+      retryBtn?.addEventListener('click', () => {
+        void executeRetryDelivery();
+      });
+
+      if (scrollIntoView) {
+        alertBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    };
+
+    window.__hxsnRenderFormNotice = renderDeliveryNotice;
+
+    const finalizeSuccessfulDelivery = (payload, referenceId) => {
+      const payloadKey = buildPayloadSignature(payload);
+      deliveredHistory.set(payloadKey, Date.now());
+      pendingDeliveryState = null;
+
+      window.dispatchEvent(new CustomEvent('portfolio:enquiry-submitted', {
+        detail: { service: payload.service, contactMethod: payload.contactMethod, referenceId }
+      }));
+      trackAnalytics('contact_success', { service: payload.service || 'unknown' });
+      void loadFirebaseApp().then((firebase) => firebase?.persistInquiryToFirestore(payload));
+
+      renderDeliveryNotice({
+        status: 'success',
+        title: 'Email sent successfully.',
+        message: `Thank you, ${payload.name}. Your enquiry was saved and verified with our email service. Expect a response at ${payload.email} within 24 hours.`,
+        referenceId,
+        canRetry: false
+      });
+
+      if (note) note.textContent = 'Message delivered! Expect a prompt reply soon.';
+      if (submitBtnText) submitBtnText.textContent = 'EMAIL SENT ✓';
+
+      contactForm.reset();
+      syncContactMethod();
+      serviceSelect?.dispatchEvent(new Event('change'));
+      budgetInput?.dispatchEvent(new Event('change'));
+      timelineInput?.dispatchEvent(new Event('change'));
+      contactMethodInput?.dispatchEvent(new Event('change'));
+      renderInquiryStep(hasStepper ? 1 : 3);
+      $$('.form-group', contactForm).forEach((g) => g.classList.remove('is-valid', 'has-error'));
+
+      setTimeout(() => {
+        if (submitBtn) submitBtn.disabled = false;
+        if (submitBtnText) submitBtnText.textContent = origSubmitLabel;
+      }, 4500);
+    };
+
+    const handleDeliveryApiOutcome = (apiRes, data, payload) => {
+      const payloadKey = buildPayloadSignature(payload);
+      const inquiryId = data?.inquiryId || pendingDeliveryState?.inquiryId || '';
+      const referenceId = data?.referenceId || pendingDeliveryState?.referenceId || '';
+      const retryToken = data?.retryToken || pendingDeliveryState?.retryToken || '';
+      const inquirySaved = Boolean(data?.inquirySaved || inquiryId);
+      const deliveryStatus = data?.deliveryStatus || (apiRes.ok && data?.success && !data?.deliveryPending ? 'delivered' : data?.deliveryPending ? 'pending' : 'failed');
+      const mailtoUrl = buildDirectMailtoUrl(payload, referenceId);
+
+      if (apiRes.ok && data?.success && deliveryStatus === 'delivered') {
+        finalizeSuccessfulDelivery(payload, referenceId);
+        return;
+      }
+
+      if (inquirySaved) {
+        pendingDeliveryState = {
+          inquiryId,
+          referenceId,
+          retryToken,
+          payload,
+          payloadKey,
+          mailtoUrl
+        };
+      }
+
+      if (deliveryStatus === 'pending' || apiRes.status === 202) {
+        const pendingMsg = inquirySaved
+          ? 'Your enquiry data is saved securely, and email delivery is pending. Click Retry Email shortly or use Send Direct Email.'
+          : 'Email delivery is still in progress. Please wait a moment and click Retry Email or use Send Direct Email.';
+        renderDeliveryNotice({
+          status: 'pending',
+          title: 'Email delivery is pending.',
+          message: pendingMsg,
+          referenceId,
+          canRetry: true,
+          mailtoUrl
+        });
+        if (note) note.textContent = 'Enquiry saved. Email delivery is pending — use Retry Email or Send Direct Email above.';
+        if (submitBtnText) submitBtnText.textContent = 'RETRY EMAIL ↗';
+        if (submitBtn) submitBtn.disabled = false;
+        return;
+      }
+
+      const duplicateBlocked = apiRes.status === 409 || data?.duplicatePrevented;
+      const validationRejected = apiRes.status === 400;
+      const rateLimited = apiRes.status === 429;
+      const baseDetail = data?.detail || data?.error || 'Could not reach the email delivery service right now.';
+      const failedMessage = inquirySaved
+        ? `Your enquiry data was saved securely. ${baseDetail}`
+        : `${baseDetail} Your typed details remain preserved below.`;
+
+      renderDeliveryNotice({
+        status: 'failed',
+        title: 'Email could not be delivered.',
+        message: failedMessage,
+        referenceId,
+        canRetry: !duplicateBlocked && !validationRejected,
+        mailtoUrl: !validationRejected ? mailtoUrl : ''
+      });
+      if (note) note.textContent = duplicateBlocked || validationRejected ? baseDetail : 'Your enquiry details are preserved. Use Retry Email or Send Direct Email above.';
+      if (submitBtnText) submitBtnText.textContent = validationRejected || rateLimited || duplicateBlocked ? origSubmitLabel : 'RETRY EMAIL ↗';
+      if (submitBtn) submitBtn.disabled = false;
+    };
+
+    const setBusySubmitting = (busy, label = 'SENDING…') => {
+      isDeliveryInFlight = busy;
+      if (busy) {
+        contactForm.dataset.submitting = 'true';
+        contactForm.setAttribute('aria-busy', 'true');
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.classList.add('loading');
+        }
+        if (submitBtnText) submitBtnText.textContent = label;
+      } else {
+        delete contactForm.dataset.submitting;
+        contactForm.removeAttribute('aria-busy');
+        if (submitBtn) submitBtn.classList.remove('loading');
+      }
+    };
+
+    const executeRetryDelivery = async () => {
+      if (isDeliveryInFlight || !pendingDeliveryState) return;
+      const now = Date.now();
+      if (now - lastRetryAt < 2000) return;
+      lastRetryAt = now;
+
+      const { inquiryId, referenceId, retryToken, payload, mailtoUrl } = pendingDeliveryState;
+      setBusySubmitting(true, 'RETRYING…');
+
+      renderDeliveryNotice({
+        status: 'pending',
+        title: 'Email delivery is pending.',
+        message: 'Retrying verified email delivery for your saved enquiry…',
+        referenceId,
+        canRetry: true,
+        retrying: true,
+        mailtoUrl,
+        spinningIcon: true,
+        scrollIntoView: false
+      });
+      if (note) note.textContent = 'Retrying email delivery…';
+
+      try {
+        const useRetryEndpoint = Boolean(inquiryId && referenceId && retryToken);
+        const endpoint = useRetryEndpoint ? '/api/contact/retry' : '/api/contact';
+        const requestPayload = useRetryEndpoint ? { inquiryId, referenceId, retryToken } : payload;
+        const apiRes = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify(requestPayload)
+        });
+        const data = await apiRes.json().catch(() => ({}));
+        setBusySubmitting(false);
+        handleDeliveryApiOutcome(apiRes, data, payload);
+      } catch {
+        setBusySubmitting(false);
+        const fallbackMsg = inquiryId
+          ? 'Network connection issue while retrying. Your enquiry remains saved — please check your connection and retry or use Send Direct Email.'
+          : 'Network connection error. Could not reach the server. Please retry or use Send Direct Email.';
+        renderDeliveryNotice({
+          status: 'failed',
+          title: 'Email could not be delivered.',
+          message: fallbackMsg,
+          referenceId,
+          canRetry: true,
+          mailtoUrl
+        });
+        if (note) note.textContent = fallbackMsg;
+        if (submitBtn) submitBtn.disabled = false;
+        if (submitBtnText) submitBtnText.textContent = 'RETRY EMAIL ↗';
+      }
+    };
 
     contactForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       trackAnalytics('contact_start');
-      if (currentInquiryStep !== 3 || contactForm.dataset.submitting === 'true') return;
+      if ((hasStepper && currentInquiryStep !== 3) || isDeliveryInFlight || contactForm.dataset.submitting === 'true') return;
+
       const privacyConsent = $('#contact-privacy');
       const privacyError = $('#privacy-error');
-      if (!privacyConsent?.checked) {
+      if (privacyConsent && !privacyConsent.checked) {
         if (privacyError) privacyError.textContent = 'Please accept the privacy notice before submitting.';
-        privacyConsent?.setAttribute('aria-invalid', 'true');
-        privacyConsent?.focus();
+        privacyConsent.setAttribute('aria-invalid', 'true');
+        privacyConsent.focus();
         return;
       }
       if (privacyError) privacyError.textContent = '';
       privacyConsent?.removeAttribute('aria-invalid');
+
       // Honeypot spam protection check
       const honey = contactForm.querySelector('[name="_honey"]');
       if (honey && honey.value) return;
-      contactForm.dataset.submitting = 'true';
 
       // Validate all fields
       let isValid = true;
@@ -651,29 +1005,11 @@ document.addEventListener('DOMContentLoaded',()=>{
       } else if (whatsappInput?.value.trim()) clearFieldError(whatsappInput, 'whatsapp-error');
 
       if (!isValid) {
-        delete contactForm.dataset.submitting;
         if (firstInvalid) firstInvalid.focus();
         return;
       }
 
-      // Enter loading/submitting state
-      contactForm.setAttribute('aria-busy', 'true');
-      submitBtn.disabled = true;
-      submitBtn.classList.add('loading');
-      const btnText = submitBtn.querySelector('.btn-text');
-      const origText = btnText ? btnText.textContent : 'SEND MESSAGE';
-      if (btnText) btnText.textContent = 'SENDING…';
-
-      if (alertBox) {
-        alertBox.style.display = 'none';
-        alertBox.className = 'form-alert';
-        alertBox.textContent = '';
-      }
-      if (note) note.textContent = 'Connecting to email service…';
-
-      const recipient = 'muhammadhasnayn007@gmail.com';
       const serviceVal = serviceSelect ? serviceSelect.value : 'SEO & Digital Marketing';
-
       const payload = {
         name: nameVal,
         email: emailVal,
@@ -685,14 +1021,48 @@ document.addEventListener('DOMContentLoaded',()=>{
         websiteUrl: urlVal,
         contactMethod: contactMethodInput?.value || 'Email',
         whatsapp: whatsappInput?.value.trim() || '',
-        privacyConsent: privacyConsent.checked
+        privacyConsent: privacyConsent ? privacyConsent.checked : true
+      };
+      const payloadKey = buildPayloadSignature(payload);
+
+      // Reuse the idempotent retry endpoint if this exact saved enquiry is awaiting email delivery.
+      if (pendingDeliveryState && pendingDeliveryState.payloadKey === payloadKey && pendingDeliveryState.inquiryId && pendingDeliveryState.retryToken) {
+        await executeRetryDelivery();
+        return;
+      }
+
+      // Guard against duplicate client submissions for an enquiry already delivered in this session.
+      const prevDeliveredAt = deliveredHistory.get(payloadKey);
+      if (prevDeliveredAt && Date.now() - prevDeliveredAt < 60000) {
+        renderDeliveryNotice({
+          status: 'success',
+          title: 'Email sent successfully.',
+          message: 'This enquiry was already sent moments ago. Please wait a minute or adjust your details to send a new enquiry.',
+          canRetry: false
+        });
+        return;
+      }
+
+      pendingDeliveryState = {
+        inquiryId: '',
+        referenceId: '',
+        retryToken: '',
+        payload,
+        payloadKey,
+        mailtoUrl: buildDirectMailtoUrl(payload)
       };
 
-      let delivered = false;
-      let serverErrorMsg = '';
-      let showMailtoFallback = false;
+      setBusySubmitting(true, 'SENDING…');
+      if (note) note.textContent = 'Saving enquiry and verifying email delivery…';
+      renderDeliveryNotice({
+        status: 'pending',
+        title: 'Email delivery is pending.',
+        message: 'Saving your enquiry and sending notification email…',
+        canRetry: false,
+        spinningIcon: true,
+        scrollIntoView: false
+      });
 
-      // Direct Production Flow: Visitor → Frontend → Backend (/api/contact) → Email Service → Inbox
       try {
         const apiRes = await fetch('/api/contact', {
           method: 'POST',
@@ -702,75 +1072,21 @@ document.addEventListener('DOMContentLoaded',()=>{
           },
           body: JSON.stringify(payload)
         });
-
         const data = await apiRes.json().catch(() => ({}));
-
-        if (apiRes.ok && data.success && !data.deliveryPending) {
-          trackAnalytics('contact_success', { service: serviceSelect?.value || 'unknown' });
-          delivered = true;
-        } else {
-          const deliveryPending = Boolean(data.deliveryPending);
-          showMailtoFallback = deliveryPending || apiRes.status >= 500;
-          serverErrorMsg = deliveryPending
-            ? 'Your enquiry was saved, but the email is still pending. Please retry shortly or use the direct email link.'
-            : data.error || (apiRes.status === 429 ? 'Too many requests. Please wait a minute before retrying.' : 'Server encountered an issue sending your email.');
-        }
-      } catch (err) {
-        showMailtoFallback = true;
-        serverErrorMsg = 'Network connection error. Could not reach backend server.';
-      }
-
-      // Reset busy state
-      contactForm.removeAttribute('aria-busy');
-      submitBtn.classList.remove('loading');
-
-      if (delivered) {
-        window.dispatchEvent(new CustomEvent('portfolio:enquiry-submitted', { detail: { service: serviceVal, contactMethod: payload.contactMethod } }));
-        // Load the optional persistence SDK only after a successful enquiry.
-        void loadFirebaseApp().then(firebase => firebase?.persistInquiryToFirestore(payload));
-
-        // --- Success state ---
-        if (alertBox) {
-          alertBox.className = 'form-alert success';
-          alertBox.innerHTML = `<strong>Message submitted successfully.</strong> Thank you, ${escapeHtml(nameVal)}. Your enquiry was accepted by the delivery service. I will respond to <em>${escapeHtml(emailVal)}</em> within 24 hours.`;
-          alertBox.style.display = 'flex';
-          alertBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }
-        if (note) note.textContent = 'Message sent! Expect a prompt reply soon.';
-        if (btnText) btnText.textContent = 'MESSAGE SENT ✓';
-
-        contactForm.reset();
-        delete contactForm.dataset.submitting;
-        syncContactMethod();
-        renderInquiryStep(1);
-        $$('.form-group', contactForm).forEach(g => g.classList.remove('is-valid', 'has-error'));
-
-        setTimeout(() => {
-          submitBtn.disabled = false;
-          if (btnText) btnText.textContent = origText;
-        }, 4500);
-
-      } else {
-        // --- Error state (preserves form inputs for retry) ---
-        const mailtoSubject = encodeURIComponent(`[Portfolio Inquiry] ${subjectVal} - ${nameVal}`);
-        const mailtoBody = encodeURIComponent(
-          `Name: ${nameVal}\nEmail: ${emailVal}\nService: ${serviceVal}\n\nMessage Details:\n${messageVal}`
-        );
-        const mailtoUrl = `mailto:${recipient}?subject=${mailtoSubject}&body=${mailtoBody}`;
-
-        if (alertBox) {
-          alertBox.className = 'form-alert error';
-          const fallbackLink = showMailtoFallback
-            ? ` <a href="${mailtoUrl}" id="directEmailFallback" style="color:#ffffff;text-decoration:underline;font-weight:700;margin-left:6px;">Send directly via email app ↗</a>`
-            : '';
-          alertBox.innerHTML = `<strong>✕ Delivery Notice:</strong> ${escapeHtml(serverErrorMsg)}${fallbackLink}`;
-          alertBox.style.display = 'flex';
-          alertBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }
-        if (note) note.textContent = serverErrorMsg || 'Submission encountered an issue. You can retry or click the email link above.';
-        if (btnText) btnText.textContent = 'RETRY SEND ↗';
-        submitBtn.disabled = false;
-        delete contactForm.dataset.submitting;
+        setBusySubmitting(false);
+        handleDeliveryApiOutcome(apiRes, data, payload);
+      } catch {
+        setBusySubmitting(false);
+        renderDeliveryNotice({
+          status: 'failed',
+          title: 'Email could not be delivered.',
+          message: 'Network connection error. Could not reach the backend server, but your typed details are preserved below.',
+          canRetry: true,
+          mailtoUrl: pendingDeliveryState.mailtoUrl
+        });
+        if (note) note.textContent = 'Network error. Use Retry Email or Send Direct Email above.';
+        if (submitBtnText) submitBtnText.textContent = 'RETRY EMAIL ↗';
+        if (submitBtn) submitBtn.disabled = false;
       }
     });
   }
@@ -1110,13 +1426,18 @@ document.addEventListener('DOMContentLoaded',()=>{
           messageInput.focus();
         }
 
-        if (alertBox) {
-          alertBox.className = 'form-alert';
-          alertBox.style.display = 'flex';
-          alertBox.style.backgroundColor = 'rgba(72,199,142,0.12)';
-          alertBox.style.border = '1px solid rgba(72,199,142,0.4)';
-          alertBox.style.color = '#a7f3d0';
-          alertBox.innerHTML = `<strong>✦ Details Transferred:</strong> Please review your contact info and project requirements below, then click <strong>SEND MESSAGE</strong>.`;
+        if (typeof window.__hxsnRenderFormNotice === 'function') {
+          window.__hxsnRenderFormNotice({
+            status: 'info',
+            title: 'Details Transferred from HXSN Assistant',
+            message: 'Please review your contact information and project details below, then submit your enquiry.',
+            canRetry: false,
+            scrollIntoView: false
+          });
+        } else if (alertBox) {
+          alertBox.className = 'form-alert delivery-notice is-info';
+          alertBox.hidden = false;
+          alertBox.innerHTML = `<div class="delivery-notice-body"><p class="delivery-notice-title">Details Transferred</p><p class="delivery-notice-message">Please review your contact info and project requirements below, then submit.</p></div>`;
         }
 
         if (nameInput) {

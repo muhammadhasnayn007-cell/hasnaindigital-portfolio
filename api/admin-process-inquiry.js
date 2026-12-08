@@ -12,11 +12,12 @@ module.exports = async function handler(req, res) {
   try {
     if (req.body?.action === 'retry_delivery') {
       const result = await retryInquiryNotification(id);
-      return res.status(result.deliveryError ? 202 : 200).json({
-        success: !result.deliveryError,
+      return res.status(result.deliveryError ? 502 : result.alreadyProcessing ? 202 : 200).json({
+        success: !result.deliveryError && !result.alreadyProcessing,
         inquiryId: result.inquiry.id,
         referenceId: result.inquiry.reference_id,
         delivery: result.delivery,
+        deliveryStatus: result.deliveryStatus || (result.deliveryError ? 'failed' : result.alreadyProcessing ? 'pending' : 'delivered'),
         deliveryPending: Boolean(result.deliveryError || result.alreadyProcessing)
       });
     }

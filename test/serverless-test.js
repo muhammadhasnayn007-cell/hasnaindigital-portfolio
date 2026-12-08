@@ -1,7 +1,8 @@
 // Serverless Handler Simulation Test
 const assert = require('assert');
 const healthHandler = require('../lib/api/health.js');
-const contactHandler = require('../api/contact.js');
+const contactHandler = require('../lib/api/contact.js');
+const contactRetryHandler = require('../lib/api/contact-retry.js');
 const chatHandler = require('../lib/api/chat.js');
 
 function createMockRes() {
@@ -60,7 +61,19 @@ async function runServerlessTests() {
   assert.strictEqual(resHoney.body.success, true);
   console.log('✓ [PASS] api/contact honeypot silently returned 200');
 
-  // 5. Chat Handler (Semantic fallback / OpenAI)
+  // 5. Retry Handler Validation (Invalid input)
+  const reqRetryInvalid = {
+    method: 'POST',
+    headers: { 'x-forwarded-for': '127.0.0.1' },
+    body: { inquiryId: 'not-a-uuid' }
+  };
+  const resRetryInvalid = createMockRes();
+  await contactRetryHandler(reqRetryInvalid, resRetryInvalid);
+  assert.strictEqual(resRetryInvalid.statusCode, 400);
+  assert.strictEqual(resRetryInvalid.body.success, false);
+  console.log('✓ [PASS] lib/api/contact-retry rejected invalid inquiryId with 400');
+
+  // 6. Chat Handler (Semantic fallback / OpenAI)
   const reqChat = {
     method: 'POST',
     headers: { 'x-forwarded-for': '127.0.0.1' },

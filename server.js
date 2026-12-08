@@ -19,16 +19,12 @@ const path = require('path');
 const cors = require('cors');
 
 const {
-  isValidEmail,
   getClientIp,
-  checkRateLimit,
-  isDuplicateSubmission,
-  recordSubmissionSuccess,
-  clearSubmissionLock,
-  escapeHtml
+  checkRateLimit
 } = require('./lib/security');
 const { handleChatInteraction } = require('./lib/ai');
-const { processContactSubmission } = require('./lib/contact-submission');
+const contactHandler = require('./lib/api/contact');
+const contactRetryHandler = require('./lib/api/contact-retry');
 const analyticsHandler = require('./api/analytics');
 const adminAuthHandler = require('./api/admin-auth');
 const adminInquiriesHandler = require('./api/admin-inquiries');
@@ -220,133 +216,10 @@ app.get('/api/firebase-config', (req, res) => {
 });
 
 // ==============================================================================
-// 2. Real Contact Form Submission Endpoint
+// 2. Real Contact Form Submission & Idempotent Delivery Retry Endpoints
 // ==============================================================================
-app.post('/api/contact', async (req, res) => {
-  const ip = getClientIp(req);
-
-  // Rate limit: max 5 contact submissions per minute per IP
-  const rateCheck = checkRateLimit(`${ip}:contact`, Number(process.env.RATE_LIMIT_CONTACT || 5), 60000);
-  if (!rateCheck.allowed) {
-    return res.status(429).json({
-      success: false,
-      error: 'Too many contact requests. Please wait a moment before sending another message.'
-    });
-  }
-
-  const body = req.body || {};
-
-  // Honeypot anti-spam check
-  if (body._honey) {
-    // Return fake success for bots
-    return res.status(200).json({ success: true, message: 'Message sent successfully.' });
-  }
-
-  const name = (body.name || '').trim();
-  const email = (body.email || '').trim();
-  const subject = (body.subject || '').trim();
-  const service = (body.service || 'General Project').trim();
-  const message = (body.message || '').trim();
-  const budget = (body.budget || '').trim();
-  const timeline = (body.timeline || '').trim();
-  const websiteUrl = (body.websiteUrl || '').trim();
-  const contactMethod = body.contactMethod === 'WhatsApp' ? 'WhatsApp' : 'Email';
-  const whatsapp = (body.whatsapp || '').trim();
-
-  if (name.length > 120 || subject.length > 200 || service.length > 120 || message.length > 8000 || budget.length > 120 || timeline.length > 120 || websiteUrl.length > 500 || whatsapp.length > 40) {
-    return res.status(400).json({ success: false, error: 'One or more fields exceed the allowed length.' });
-  }
-  if (websiteUrl) {
-    try {
-      const parsedUrl = new URL(websiteUrl);
-      if (!['http:', 'https:'].includes(parsedUrl.protocol)) throw new Error('Unsupported protocol');
-    } catch { return res.status(400).json({ success: false, error: 'Please provide a valid HTTP or HTTPS website URL.' }); }
-  }
-  if (contactMethod === 'WhatsApp' && whatsapp.length < 7) {
-    return res.status(400).json({ success: false, error: 'Please provide a valid WhatsApp number.' });
-  }
-
-  // Server-side validation
-  if (!name || name.length < 2) {
-    return res.status(400).json({ success: false, error: 'Please provide your full name (minimum 2 characters).' });
-  }
-
-  if (!email || !isValidEmail(email)) {
-    return res.status(400).json({ success: false, error: 'Please provide a valid email address.' });
-  }
-
-  if (!subject || subject.length < 3) {
-    return res.status(400).json({ success: false, error: 'Please provide a descriptive subject (minimum 3 characters).' });
-  }
-
-  if (!message || message.length < 10) {
-    return res.status(400).json({ success: false, error: 'Please provide project details (minimum 10 characters).' });
-  }
-
-  // Duplicate submission protection within 60s
-  if (isDuplicateSubmission(name, email, message)) {
-    return res.status(400).json({
-      success: false,
-      error: 'You have already submitted this message. If you need to make changes, please wait a minute.'
-    });
-  }
-
-  try {
-    if (req.body?.privacyConsent !== true) {
-      return res.status(400).json({ success: false, error: 'Please accept the privacy notice before submitting.' });
-    }
-    const result = await processContactSubmission({
-      inquiryData: {
-        full_name: name,
-        email,
-        phone: contactMethod === 'WhatsApp' ? whatsapp : null,
-        preferred_contact_method: contactMethod.toLowerCase(),
-        project_type: service,
-        project_title: subject,
-        current_website_url: websiteUrl || null,
-        description: message,
-        budget: budget || null,
-        timeline: timeline || null,
-        privacy_consent: true,
-        marketing_consent: false
-      },
-      emailData: { name, email, subject, service, message, budget, timeline, websiteUrl, contactMethod, whatsapp }
-    });
-
-    if (result.deliveryError || result.alreadyProcessing) {
-      clearSubmissionLock(name, email, message);
-      return res.status(202).json({
-        success: true,
-        message: result.alreadyProcessing
-          ? 'Your enquiry is saved, but its email is still being processed.'
-          : 'Your enquiry is saved, but its email notification is pending. Please retry shortly.',
-        inquiryId: result.inquiry.id,
-        referenceId: result.inquiry.reference_id,
-        deliveryPending: true
-      });
-    }
-
-    recordSubmissionSuccess(name, email, message);
-    return res.status(200).json({
-      success: true,
-      message: result.alreadyProcessing ? 'Your enquiry is already being delivered.' : 'Your message was submitted successfully and accepted by the delivery service. You will receive a response within 24 hours.',
-      inquiryId: result.inquiry.id,
-      referenceId: result.inquiry.reference_id,
-      deliveryId: result.delivery.id
-    });
-  } catch (err) {
-    clearSubmissionLock(name, email, message);
-    console.error('Contact Form Delivery Error:', err.message);
-
-    const serviceUnavailable = err.code === 'SUPABASE_NOT_CONFIGURED';
-    return res.status(serviceUnavailable ? 503 : 500).json({
-      success: false,
-      error: serviceUnavailable
-        ? 'The contact service is temporarily unavailable. Please use the direct email option below.'
-        : 'We could not process your enquiry right now. Please retry or use the direct email option below.'
-    });
-  }
-});
+app.post('/api/contact', contactHandler);
+app.post('/api/contact/retry', contactRetryHandler);
 
 // HXSN Assistant - AI Chat Endpoint
 app.post('/api/chat', async (req, res) => {
