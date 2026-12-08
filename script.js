@@ -1202,13 +1202,18 @@ document.addEventListener('DOMContentLoaded',()=>{
         return '';
       }).trim();
 
-      // Convert line breaks and simple formatting
+      const formatChatRichText = raw => escapeHtml(raw)
+        .replace(/`([^`]+)`/g, '<code>$1</code>')
+        .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+        .replace(/\n/g, '<br>');
+
+      // Convert line breaks and simple safe formatting
       const paragraphs = cleanedText.split('\n\n').filter(Boolean);
       let contentHtml = '';
       if (paragraphs.length > 1) {
-        contentHtml = paragraphs.map(p => `<p>${escapeHtml(p).replace(/\n/g, '<br>')}</p>`).join('');
+        contentHtml = paragraphs.map(p => `<p>${formatChatRichText(p)}</p>`).join('');
       } else {
-        contentHtml = `<p>${escapeHtml(cleanedText).replace(/\n/g, '<br>')}</p>`;
+        contentHtml = `<p>${formatChatRichText(cleanedText)}</p>`;
       }
 
       let actionHtml = '';
@@ -1277,7 +1282,10 @@ document.addEventListener('DOMContentLoaded',()=>{
             const selectedService = actionBtn.dataset.service;
             if (serviceSelect && selectedService) {
               const option = [...serviceSelect.options].find(item => item.value.toLowerCase().includes(selectedService.toLowerCase().split(' & ')[0]));
-              if (option) serviceSelect.value = option.value;
+              if (option) {
+                serviceSelect.value = option.value;
+                serviceSelect.dispatchEvent(new Event('change'));
+              }
             }
             if (contactForm) {
               contactForm.classList.add('focused-glow');
@@ -1335,15 +1343,19 @@ document.addEventListener('DOMContentLoaded',()=>{
       showTypingIndicator();
 
       try {
+        const controller = typeof AbortController === 'function' ? new AbortController() : null;
+        const timeoutId = controller ? setTimeout(() => controller.abort(), 20000) : null;
         const response = await fetch('/api/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          signal: controller ? controller.signal : undefined,
           body: JSON.stringify({
             sessionId,
             message: messageText,
             history: conversationHistory.slice(0, -1)
           })
         });
+        if (timeoutId) clearTimeout(timeoutId);
 
         const data = await response.json().catch(() => ({}));
         hideTypingIndicator();
@@ -1386,7 +1398,8 @@ document.addEventListener('DOMContentLoaded',()=>{
       chatInput.addEventListener('keydown', e => {
         if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
           e.preventDefault();
-          chatForm.dispatchEvent(new Event('submit'));
+          if (chatForm.requestSubmit) chatForm.requestSubmit();
+          else chatForm.dispatchEvent(new Event('submit', { cancelable: true }));
         }
       });
     }
@@ -1419,7 +1432,10 @@ document.addEventListener('DOMContentLoaded',()=>{
 
         if (serviceSelect && detectedService) {
           const matchOption = [...serviceSelect.options].find(opt => opt.text.includes(detectedService) || opt.value.includes(detectedService));
-          if (matchOption) serviceSelect.value = matchOption.value;
+          if (matchOption) {
+            serviceSelect.value = matchOption.value;
+            serviceSelect.dispatchEvent(new Event('change'));
+          }
         }
 
         if (messageInput && !messageInput.value.trim()) {

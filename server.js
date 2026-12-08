@@ -82,10 +82,14 @@ app.use((req, res, next) => {
     reqPath.startsWith('/.') ||
     reqPath.startsWith('/lib') ||
     reqPath.startsWith('/test') ||
+    reqPath.startsWith('/scripts') ||
+    reqPath.startsWith('/supabase') ||
     reqPath.startsWith('/node_modules') ||
     reqPath.endsWith('.env') ||
     reqPath.endsWith('.json') ||
     reqPath.endsWith('.lock') ||
+    reqPath.endsWith('.md') ||
+    reqPath.endsWith('.sql') ||
     ((reqPath.endsWith('.js') && reqPath !== '/script.js' && reqPath !== '/analytics-client.js') || (reqPath.endsWith('.mjs') && reqPath !== '/firebase-client.mjs'))
   ) {
     if (reqPath.startsWith('/api/')) return next();
