@@ -86,7 +86,10 @@ document.addEventListener('DOMContentLoaded',()=>{
 
   // Active nav by section
   const links=$$('.nav-link');
-  const sections=links.map(a=>$(a.getAttribute('href'))).filter(Boolean);
+  const sections=links.map(a=>{
+    const href=a.getAttribute('href')||'';
+    return /^#[a-zA-Z0-9_-]+$/.test(href) ? $(href) : null;
+  }).filter(Boolean);
   const so=new IntersectionObserver(entries=>entries.forEach(entry=>{
     if(!entry.isIntersecting)return;
     links.forEach(a=>{
@@ -132,11 +135,11 @@ document.addEventListener('DOMContentLoaded',()=>{
   $$('.ripple').forEach(el=>el.addEventListener('pointerdown',e=>{const r=el.getBoundingClientRect(),s=document.createElement('span');s.className='click-ripple';s.style.left=(e.clientX-r.left)+'px';s.style.top=(e.clientY-r.top)+'px';el.appendChild(s);setTimeout(()=>s.remove(),700);}));
 
   // FAQ — single-open accordion with synced accessibility state
-  $$('.faq').forEach(item=>{
+  $$('button.faq').forEach(item=>{
     item.setAttribute('aria-expanded', item.classList.contains('open') ? 'true' : 'false');
     item.addEventListener('click',()=>{
       const wasOpen=item.classList.contains('open');
-      $$('.faq').forEach(other=>{other.classList.remove('open');other.setAttribute('aria-expanded','false');});
+      $$('button.faq').forEach(other=>{other.classList.remove('open');other.setAttribute('aria-expanded','false');});
       item.classList.toggle('open',!wasOpen);
       item.setAttribute('aria-expanded',String(!wasOpen));
     });
