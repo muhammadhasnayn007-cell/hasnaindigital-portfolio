@@ -31,3 +31,5 @@ dist/
 build/
 .cache/
 portfolio-app/
+.vercel
+.env*

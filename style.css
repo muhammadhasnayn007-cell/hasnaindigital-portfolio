@@ -824,6 +824,11 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 }
 
 /* Select dropdown polish */
+.contact-form select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+}
 .select-wrap { position: relative; z-index: 2; }
 .select-wrap:has(.is-open) { z-index: 20; }
 .select-wrap select {
@@ -833,6 +838,24 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
   height: 100%;
   opacity: 0;
   pointer-events: none;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.select-wrap select.is-enhanced {
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.custom-select-value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .custom-select-trigger {
   position: relative;
@@ -1680,6 +1703,8 @@ section#faq.faq {
   border-color: rgba(227, 19, 27, 0.75);
 }
 
+.skip-link{position:fixed;left:16px;top:-120px;z-index:2000;padding:10px 16px;border-radius:999px;background:#e3131b;color:#fff;font:600 11px Oswald,sans-serif;letter-spacing:.12em;text-transform:uppercase;text-decoration:none;box-shadow:0 10px 28px rgba(0,0,0,.45);transition:top .2s ease}
+.skip-link:focus{top:16px;outline:2px solid #fff;outline-offset:2px}
 /* Quick Suggestion Chips */
 .chat-chips-bar {
   display: flex;

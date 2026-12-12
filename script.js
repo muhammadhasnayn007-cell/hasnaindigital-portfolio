@@ -314,6 +314,9 @@ document.addEventListener('DOMContentLoaded',()=>{
       wrappers.forEach((wrapper, index) => {
         const select = wrapper.querySelector('select');
         if (!select || wrapper.querySelector('.custom-select-trigger')) return;
+        select.classList.add('is-enhanced');
+        select.tabIndex = -1;
+        select.setAttribute('aria-hidden', 'true');
         const menuId = `${select.id || 'contact-select'}-menu-${index}`;
         const trigger = document.createElement('button');
         trigger.type = 'button';

@@ -1,4 +1,6 @@
 (() => {
+  if (window.__hxsnAnalyticsInitialized) return;
+  window.__hxsnAnalyticsInitialized = true;
   const consentCookie = 'hxsn_analytics_consent';
   const consentValue = () => document.cookie.split('; ').find((item) => item.startsWith(`${consentCookie}=`))?.split('=')[1] || null;
   const setConsent = (value) => {
@@ -33,7 +35,15 @@
     banner.innerHTML = '<div class="privacy-consent-copy"><strong id="privacy-consent-title">Privacy choice</strong><p>Allow anonymous analytics to help improve this site. No advertising trackers are used.</p></div><div class="privacy-consent-actions"><button class="privacy-consent-btn privacy-consent-btn-decline" type="button" data-consent="declined">Decline</button><button class="privacy-consent-btn privacy-consent-btn-allow" type="button" data-consent="granted">Allow analytics</button></div>';
     banner.querySelectorAll('[data-consent]').forEach((button) => button.addEventListener('click', () => { setConsent(button.dataset.consent); closeConsent(); if (button.dataset.consent === 'granted') window.hxsnTrack('page_view'); }));
     document.body.appendChild(banner);
+    banner.querySelector('[data-consent="declined"]')?.focus();
   };
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && document.querySelector('.privacy-consent-popup')) {
+      closeConsent();
+      document.querySelector('.privacy-settings')?.focus();
+    }
+  });
 
   const addPrivacySettings = () => {
     if (document.querySelector('.privacy-settings')) return;
@@ -41,6 +51,7 @@
     button.className = 'privacy-settings';
     button.type = 'button';
     button.textContent = 'Privacy settings';
+    button.setAttribute('aria-label', 'Open privacy settings');
     button.addEventListener('click', renderConsent);
     document.body.appendChild(button);
   };
