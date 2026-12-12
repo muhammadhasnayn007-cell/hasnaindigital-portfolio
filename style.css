@@ -1679,27 +1679,20 @@ section#faq.faq {
 /* Quick Suggestion Chips */
 .chat-chips-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   flex: 0 0 auto;
-  min-height: 52px;
-  gap: 7px;
-  padding: 10px 14px;
+  gap: 6px;
+  padding: 9px 14px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   background: rgba(14, 10, 12, 0.78);
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
-  overscroll-behavior-x: contain;
-}
-.chat-chips-bar::-webkit-scrollbar {
-  display: none;
 }
 .chat-chip {
   flex: 0 0 auto;
   width: max-content;
-  height: 32px;
-  line-height: 16px;
-  padding: 7px 11px;
+  height: 28px;
+  line-height: 14px;
+  padding: 6px 10px;
   white-space: nowrap;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.04);
@@ -1781,6 +1774,17 @@ section#faq.faq {
 }
 .chat-bubble.assistant .bubble-content p:last-child {
   margin-bottom: 0;
+}
+.chat-inline-link {
+  color: #ff6b72;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  word-break: break-word;
+  transition: color 0.2s ease;
+}
+.chat-inline-link:hover,
+.chat-inline-link:focus-visible {
+  color: #ffffff;
 }
 .chat-bubble.user .bubble-content {
   background: linear-gradient(135deg, #e3131b 0%, #9c0a12 100%);

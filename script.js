@@ -1100,6 +1100,30 @@ document.addEventListener('DOMContentLoaded',()=>{
     }
   }
 
+  function safeChatUrl(value) {
+    const raw = String(value || '').trim();
+    if (!raw || /[\s<>"'`]/.test(raw)) return null;
+    if (raw.startsWith('#') && /^#[a-zA-Z0-9_-]+$/.test(raw)) {
+      return { href: raw, external: false };
+    }
+    if (raw.startsWith('/') && !raw.startsWith('//')) {
+      return { href: raw, external: false };
+    }
+    try {
+      const parsed = new URL(raw);
+      if (parsed.protocol === 'mailto:') {
+        return { href: parsed.href, external: false };
+      }
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        const isSameOrigin = parsed.origin === window.location.origin;
+        return { href: parsed.href, external: !isSameOrigin || !parsed.hash };
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  }
+
   // Helper function to escape HTML in frontend rendering
   function escapeHtml(str) {
     if (!str) return '';
@@ -1169,10 +1193,24 @@ document.addEventListener('DOMContentLoaded',()=>{
       }
     });
 
-    const scrollChatToBottom = () => {
-      if (chatMessages) {
-        chatMessages.scrollTop = chatMessages.scrollHeight;
-      }
+    const isNearChatBottom = () => {
+      if (!chatMessages) return true;
+      return chatMessages.scrollHeight - chatMessages.scrollTop - chatMessages.clientHeight < 96;
+    };
+
+    const scrollChatToBottom = ({ force = false } = {}) => {
+      if (!chatMessages) return;
+      if (!force && !isNearChatBottom()) return;
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          if (!chatMessages) return;
+          if (typeof chatMessages.scrollTo === 'function') {
+            chatMessages.scrollTo({ top: chatMessages.scrollHeight, behavior: 'smooth' });
+          } else {
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+          }
+        });
+      });
     };
 
     const appendUserMessage = text => {
@@ -1185,10 +1223,11 @@ document.addEventListener('DOMContentLoaded',()=>{
         <span class="bubble-time">${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
       `;
       chatMessages.appendChild(bubble);
-      scrollChatToBottom();
+      scrollChatToBottom({ force: true });
     };
 
     const appendAssistantMessage = (text, groundingSources = [], retryMessage = '') => {
+      const shouldAutoScroll = isNearChatBottom();
       const bubble = document.createElement('div');
       bubble.className = 'chat-bubble assistant';
       
@@ -1202,10 +1241,25 @@ document.addEventListener('DOMContentLoaded',()=>{
         return '';
       }).trim();
 
-      const formatChatRichText = raw => escapeHtml(raw)
-        .replace(/`([^`]+)`/g, '<code>$1</code>')
-        .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-        .replace(/\n/g, '<br>');
+      const formatChatRichText = raw => {
+        const linkTokens = [];
+        const withPlaceholders = String(raw || '').replace(/\[([^\]\n]+)\]\(([^)\s]+)\)/g, (_, label, url) => {
+          const safe = safeChatUrl(url);
+          const idx = linkTokens.length;
+          if (!safe) {
+            linkTokens.push(escapeHtml(label));
+          } else {
+            const attrs = safe.external ? ' target="_blank" rel="noopener noreferrer"' : '';
+            linkTokens.push(`<a class="chat-inline-link" href="${escapeHtml(safe.href)}"${attrs}>${escapeHtml(label)}</a>`);
+          }
+          return `\u0000LINK${idx}\u0000`;
+        });
+        return escapeHtml(withPlaceholders)
+          .replace(/`([^`]+)`/g, '<code>$1</code>')
+          .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+          .replace(/\n/g, '<br>')
+          .replace(/\u0000LINK(\d+)\u0000/g, (_, idx) => linkTokens[Number(idx)] || '');
+      };
 
       // Convert line breaks and simple safe formatting
       const paragraphs = cleanedText.split('\n\n').filter(Boolean);
@@ -1296,10 +1350,11 @@ document.addEventListener('DOMContentLoaded',()=>{
       }
 
       chatMessages.appendChild(bubble);
-      scrollChatToBottom();
+      scrollChatToBottom({ force: shouldAutoScroll });
     };
 
     const showTypingIndicator = () => {
+      const shouldAutoScroll = isNearChatBottom();
       const indicator = document.createElement('div');
       indicator.className = 'chat-bubble assistant typing-indicator';
       indicator.id = 'chatTypingIndicator';
@@ -1313,7 +1368,7 @@ document.addEventListener('DOMContentLoaded',()=>{
         </div>
       `;
       chatMessages.appendChild(indicator);
-      scrollChatToBottom();
+      scrollChatToBottom({ force: shouldAutoScroll });
     };
 
     const hideTypingIndicator = () => {
