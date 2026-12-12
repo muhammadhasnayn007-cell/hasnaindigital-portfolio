@@ -498,10 +498,10 @@ const tests = [
     question: 'UNIT: resolveGeminiModel rejects literal Gemini_API_Key',
     unitOnly: true,
     run: () => {
-      assert.strictEqual(resolveGeminiModel('Gemini_API_Key'), 'gemini-2.5-flash');
-      assert.strictEqual(resolveGeminiModel(''), 'gemini-2.5-flash');
-      assert.strictEqual(resolveGeminiModel('gemini-2.5-flash-lite'), 'gemini-2.5-flash-lite');
-      return { lang: 'unit', reply: 'resolveGeminiModel("Gemini_API_Key") -> "gemini-2.5-flash"' };
+      assert.strictEqual(resolveGeminiModel('Gemini_API_Key'), 'gemini-3.5-flash-lite');
+      assert.strictEqual(resolveGeminiModel(''), 'gemini-3.5-flash-lite');
+      assert.strictEqual(resolveGeminiModel('gemini-3.5-flash'), 'gemini-3.5-flash');
+      return { lang: 'unit', reply: 'resolveGeminiModel("Gemini_API_Key") -> "gemini-3.5-flash-lite"' };
     }
   },
   {
