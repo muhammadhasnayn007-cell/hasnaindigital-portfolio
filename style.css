@@ -841,7 +841,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
   appearance: none;
   -webkit-appearance: none;
 }
-.select-wrap select.is-enhanced {
+.select-wrap select.is-enhanced,
+.select-wrap:has(.custom-select-trigger) .select-arrow {
   display: none !important;
 }
 .custom-select-value {
