@@ -19,6 +19,8 @@ const {
 const {
   buildContactEmailHtml,
   buildContactEmailText,
+  buildClientConfirmationEmailHtml,
+  buildClientConfirmationEmailText,
   buildAiLeadEmailHtml
 } = require('../lib/mailer');
 const knowledge = require('../lib/knowledge.json');
@@ -149,22 +151,47 @@ runTest('AI: Semantic assistant fallback produces professional responses', () =>
 });
 
 // 4. Email Template Tests
-runTest('Mailer: Contact form email template format & bottom-right logo', () => {
+runTest('Mailer: Contact form email template format & HTTPS logo', () => {
   const html = buildContactEmailHtml({
+    referenceId: 'INQ-EMAIL01',
     name: 'Ali Khan',
     email: 'ali@example.com',
     subject: 'New Business Website Inquiry',
     service: 'Web Development',
     message: 'We are looking to develop a modern responsive web platform for our company.',
-    siteUrl: 'https://hasnaindigitalmarketer.com'
+    siteUrl: 'https://hasnaindigital-portfolio.vercel.app'
   });
 
   assert.ok(html.includes('Ali Khan'), 'Should render sender name');
   assert.ok(html.includes('ali@example.com'), 'Should render sender email');
   assert.ok(html.includes('Web Development'), 'Should render service');
-  assert.ok(html.includes('cid:hasnain_logo'), 'Should use CID logo attachment');
-  assert.ok(html.includes('align="right"'), 'Logo should be aligned to the right');
+  assert.ok(html.includes('https://hasnaindigital-portfolio.vercel.app/images/logo.png'), 'Should use public HTTPS logo URL');
+  assert.ok(html.includes('Reply to Client'), 'Should include Reply to Client button');
+  assert.ok(html.includes('https://www.linkedin.com/in/muhammadhasnayn007'), 'Should include updated LinkedIn URL');
   assert.ok(html.includes('H.X.S.N Digital Technologies'), 'Should contain brand name');
+});
+
+runTest('Mailer: Client confirmation email template format', () => {
+  const html = buildClientConfirmationEmailHtml({
+    referenceId: 'INQ-CONF01',
+    name: 'Ali Khan',
+    subject: 'New Business Website Inquiry',
+    service: 'Web Development',
+    message: 'We need a fast responsive website.',
+    siteUrl: 'https://hasnaindigital-portfolio.vercel.app'
+  });
+  const text = buildClientConfirmationEmailText({
+    referenceId: 'INQ-CONF01',
+    name: 'Ali Khan',
+    subject: 'New Business Website Inquiry',
+    service: 'Web Development',
+    message: 'We need a fast responsive website.',
+    siteUrl: 'https://hasnaindigital-portfolio.vercel.app'
+  });
+  assert.ok(html.includes('INQ-CONF01'));
+  assert.ok(html.includes('Visit Portfolio'));
+  assert.ok(html.includes('https://www.linkedin.com/in/muhammadhasnayn007'));
+  assert.ok(text.includes('Reference ID: INQ-CONF01'));
 });
 
 runTest('Mailer: Plain-text contact email uses real line breaks', () => {
