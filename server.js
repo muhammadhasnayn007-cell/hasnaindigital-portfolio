@@ -163,12 +163,17 @@ app.use('/fonts', express.static(path.join(__dirname, 'fonts'), {
   etag: true
 }));
 
-// Serve other static assets with cache headers
+// Serve other static assets with cache headers (HTML always revalidates so CDN never serves stale pages)
 app.use(express.static(__dirname, {
   maxAge: process.env.NODE_ENV === 'production' ? '1d' : 0,
   etag: true,
   dotfiles: 'ignore',
-  index: 'index.html'
+  index: 'index.html',
+  setHeaders(res, filePath) {
+    if (filePath.endsWith('.html')) {
+      res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+    }
+  }
 }));
 
 // ==============================================================================

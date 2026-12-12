@@ -46,7 +46,9 @@ console.log('✓ [PASS] Regression: #top, analytics-client.js, skip-link, H1 & a
 
 // 5. Select dropdown alignment & accessibility
 assert(scriptJs.includes("select.classList.add('is-enhanced')"), 'Custom select must mark native select as is-enhanced');
-assert(styleCss.includes('.select-wrap select.is-enhanced') && styleCss.includes('appearance: none'), 'Native select must be hidden cleanly without stray arrow');
+assert(styleCss.includes('.select-wrap select.is-enhanced') && styleCss.includes('display: none !important'), 'Native select must be hidden cleanly without stray arrow');
+const serverJs = fs.readFileSync('server.js', 'utf8');
+assert(serverJs.includes("filePath.endsWith('.html')") && serverJs.includes('max-age=0, must-revalidate'), 'HTML static responses must revalidate on CDN');
 console.log('✓ [PASS] Regression: Service dropdown alignment & accessibility');
 
 // 6. Mobile privacy button & duplicate analytics guard
