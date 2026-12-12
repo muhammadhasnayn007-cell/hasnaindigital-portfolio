@@ -1,37 +1,78 @@
 {
   "brand": {
     "name": "H.X.S.N Digital Technologies",
+    "alternateNames": [
+      "HXSN Digital Technologies",
+      "HXSN Digital Tech",
+      "H.X.S.N Digital Tech",
+      "HXSN Digital",
+      "Hasnain Digital",
+      "Hasnain Digital Marketer"
+    ],
     "fullName": "Muhammad Hasnain",
-    "title": "Web Developer • Python Developer • UI/UX Designer • SEO & Digital Marketing Specialist",
+    "assistantName": "JARVIS (HXSN Assistant)",
+    "title": "Digital Marketer • Web Developer • Python Developer • UI/UX Designer • SEO Specialist",
     "email": "muhammadhasnayn007@gmail.com",
+    "whatsapp": "https://wa.me/923075777139",
     "location": "Based in Pakistan • Available Worldwide",
-    "website": "https://hasnaindigital-portfolio.vercel.app",
+    "website": "https://hasnaindigital-portfolio.vercel.app/",
     "github": "https://github.com/muhammadhasnayn007-cell",
     "linkedin": "https://www.linkedin.com/in/muhammadhasnayn007",
-    "responseTime": "Under 24 hours",
+    "responseTime": "Within 24 hours",
     "availability": "Available for Projects"
   },
+  "about": {
+    "introduction": "I'm Muhammad Hasnain, the founder and person behind H.X.S.N Digital Technologies (HXSN Digital Tech), based in Pakistan. I provide digital marketing, technical SEO, website development, UI/UX design, Python automation, and AI-assisted solutions for businesses in Pakistan and internationally.",
+    "pillars": [
+      "Strategy & Search Intent: Review relevant queries, audience needs, and business priorities before planning.",
+      "Technical & On-Page Foundations: Review page structure, metadata, crawlability, and content accessibility.",
+      "Measurement & Iteration: Use available analytics and agreed indicators to evaluate changes and decide next steps."
+    ],
+    "collaborationPrinciples": [
+      "Discover: Start with a focused brief, a clear objective, and an agreed definition of done.",
+      "Build: Reviewable milestones keep design, development, and content decisions visible.",
+      "Handoff: Leave with documented deliverables and practical recommendations for the next step."
+    ]
+  },
+  "education": [
+    {
+      "credential": "Diploma in Animation & Film-making",
+      "period": "2022–24",
+      "focus": "Animation, visual storytelling, and creative media"
+    },
+    {
+      "credential": "UI/UX & Web Development Certification",
+      "period": "2025–26",
+      "focus": "UI/UX design process, UX research, prototyping, responsive design, front-end development, and SEO"
+    }
+  ],
+  "journey": [
+    "Visual Foundations: Animation and visual storytelling shaped a practical eye for hierarchy, motion, and clear communication.",
+    "Interfaces & Web: UI/UX and web development training expanded that foundation into responsive, accessible digital experiences.",
+    "Search & Growth: Connects technical SEO, content strategy, digital marketing, and conversion-focused execution.",
+    "Automation & AI: Python automation and AI-assisted workflows support efficient digital operations."
+  ],
   "services": [
     {
       "id": "web-development",
       "title": "Web Development",
-      "summary": "Fast, responsive, crawlable, and maintainable modern web applications and websites.",
+      "pageUrl": "/web-development/",
+      "summary": "Custom responsive websites and web applications built for speed, accessibility, and search engine crawlability.",
       "capabilities": [
         "Frontend development (HTML5, CSS3, modern JavaScript, React)",
         "Backend development (Node.js, Express, RESTful APIs)",
-        "Mobile-first responsive design and cross-device optimization",
-        "Performance optimization and Core Web Vitals compliance",
-        "Semantic, crawlable website architecture for optimal search indexing"
+        "Mobile-first responsive design and Core Web Vitals optimization",
+        "Semantic, crawlable website architecture for search indexing"
       ]
     },
     {
       "id": "python-development",
-      "title": "Python Development",
-      "summary": "Custom Python engineering for automation, backend systems, APIs, and scripts.",
+      "title": "Python Development & Automation",
+      "pageUrl": "/python-development/",
+      "summary": "Custom Python engineering for workflow automation, data pipelines, scripts, and API integrations.",
       "capabilities": [
         "Python backend services and REST APIs",
-        "Data scraping, extraction, and automated workflow scripts",
-        "System automation and repetitive task scripting",
+        "Data extraction, workflow scripting, and repetitive task automation",
         "Data processing and integration pipelines",
         "Custom utility tools and application logic"
       ]
@@ -39,42 +80,44 @@
     {
       "id": "ui-ux-design",
       "title": "UI/UX Design",
-      "summary": "User-centered digital product interfaces, wireframes, prototypes, and design systems.",
+      "pageUrl": "/ui-ux-design/",
+      "summary": "User-centered digital product interfaces, wireframes, design systems, and interactive Figma prototypes.",
       "capabilities": [
         "User research, information architecture, and user journey mapping",
-        "Low-fidelity wireframes and interactive prototypes in Figma",
-        "High-converting landing page layouts and web UI",
-        "Design systems, style guides, and typography hierarchies",
-        "Conversion rate optimization (CRO) focused layouts"
+        "Wireframes and interactive prototypes in Figma",
+        "Landing page layouts, design systems, and typography hierarchies",
+        "Conversion-focused, accessible interface layouts"
       ]
     },
     {
       "id": "seo",
-      "title": "SEO & Search Engine Optimization",
-      "summary": "Comprehensive search engine optimization for organic visibility and ranking growth.",
+      "title": "Search Engine Optimization (SEO)",
+      "pageUrl": "/seo-services/",
+      "summary": "Technical and on-page SEO for organic visibility in Pakistan and international markets.",
       "capabilities": [
-        "Technical SEO audits (crawl budget, sitemaps, robots.txt, schema markup, Core Web Vitals)",
-        "On-page SEO (meta titles, meta descriptions, H1-H3 hierarchy, search-intent content alignment)",
+        "Technical SEO audits (crawlability, sitemaps, robots.txt, canonicals, schema markup, Core Web Vitals)",
+        "On-page SEO (meta titles, descriptions, H1-H3 hierarchy, search-intent content alignment)",
         "Keyword research and competitor gap analysis",
-        "Off-page SEO and backlink strategy",
-        "Google Search Console & Google Analytics 4 (GA4) configuration and tracking"
+        "Google Search Console & Google Analytics 4 (GA4) setup and measurement"
       ]
     },
     {
       "id": "digital-marketing",
       "title": "Digital Marketing",
-      "summary": "Multi-channel marketing strategy and conversion-focused growth campaigns.",
+      "pageUrl": "/digital-marketing/",
+      "summary": "Digital marketing strategy, landing page messaging, and conversion-focused campaign planning.",
       "capabilities": [
         "Digital marketing strategy aligned with business objectives",
         "Content marketing and search-intent messaging",
-        "Audience targeting and conversion funnels",
-        "Online growth campaigns and analytics direction"
+        "Audience targeting, landing pages, and conversion funnels",
+        "Campaign analytics and conversion optimization (CRO)"
       ]
     },
     {
       "id": "social-media-marketing",
       "title": "Social Media Marketing",
-      "summary": "Social media marketing strategy and campaign support aligned with business goals.",
+      "pageUrl": "/digital-marketing/",
+      "summary": "Audience-focused social media content direction and campaign support aligned with business goals.",
       "capabilities": [
         "Audience-focused social content direction",
         "Campaign messaging and channel planning",
@@ -84,20 +127,21 @@
     {
       "id": "jarvis",
       "title": "AI Assistant — JARVIS",
-      "summary": "An AI portfolio assistant designed to help visitors understand Hasnain's services, projects, and contact options.",
+      "pageUrl": "/#contact",
+      "summary": "Portfolio AI assistant built for H.X.S.N Digital Technologies to guide visitors, explain services, and support project discovery.",
       "capabilities": [
-        "Portfolio and service guidance",
-        "Project discovery and requirement conversations",
-        "English, Urdu, and Roman Urdu conversation support"
+        "Portfolio, skills, education, and project guidance",
+        "Multilingual understanding across English, Urdu, Roman Urdu, and Hindi",
+        "Project discovery and handoff to the Contact form"
       ]
     }
   ],
   "technicalStack": {
     "languages": ["JavaScript", "Python", "HTML5", "CSS3"],
-    "frontend": ["Responsive Web Design", "React", "Modern CSS", "Accessibility (a11y)"],
+    "frontend": ["Responsive Web Design", "React JS", "WordPress", "Modern CSS", "Accessibility (a11y)"],
     "backend": ["Node.js", "Express", "Python", "REST APIs"],
-    "design": ["Figma", "Adobe Photoshop", "Wireframing", "Design Systems"],
-    "seoAndAnalytics": ["Google Search Console", "Google Analytics 4 (GA4)", "Technical SEO", "Ahrefs", "Keyword Research"]
+    "design": ["Figma", "Adobe Photoshop", "Wireframing", "Design Systems", "Prototyping"],
+    "seoAndAnalytics": ["Google Search Console", "Google Analytics 4 (GA4)", "Technical SEO", "On-page SEO", "Off-page SEO", "Local SEO", "Ahrefs", "Keyword Research", "CRO"]
   },
   "skills": {
     "seoAndGrowth": ["Technical SEO", "On-page SEO", "Off-page SEO", "Keyword Research", "Local SEO", "SEO Audit", "Digital Marketing", "Content Strategy", "Link Building", "Google Search Console", "GA4"],
@@ -106,11 +150,13 @@
     "growth": ["Content Strategy", "Campaigns", "Conversion Rate Optimization", "Analytics", "Social Media Marketing"]
   },
   "websiteSections": {
-    "skills": "#about",
+    "home": "#home",
     "services": "#services",
     "projects": "#projects",
-    "contact": "#contact",
-    "faq": "#faq"
+    "about": "#about",
+    "seo": "#seo",
+    "faq": "#faq",
+    "contact": "#contact"
   },
   "projects": [
     {
@@ -122,7 +168,7 @@
       "solution": "Conducted a complete technical SEO audit, resolved crawl indexation barriers, mapped high-intent target keywords, and structured content architecture with semantic schema.",
       "process": "Technical Audit → Keyword Research → On-Page Optimization → Schema Markup → Search Console Monitoring",
       "technologies": ["Technical SEO", "Google Search Console", "GA4", "Schema.org", "HTML5 Semantic Architecture"],
-      "outcome": "Established clean indexing, improved Core Web Vitals, and structured keyword clusters for sustainable search rankings."
+      "outcome": "Concept outcome: an SEO audit and keyword-cluster framework for demonstrating technical search strategy."
     },
     {
       "id": "marketing-case-study",
@@ -133,18 +179,18 @@
       "solution": "Designed a multi-touchpoint marketing funnel with targeted landing pages, value propositions, and clear conversion paths.",
       "process": "Audience Analysis → Funnel Architecture → Landing Page Messaging → Conversion Tracking",
       "technologies": ["Marketing Strategy", "Content SEO", "CRO", "Analytics"],
-      "outcome": "Improved user engagement and established transparent conversion measurement across campaign channels."
+      "outcome": "Concept outcome: a campaign and measurement framework for planning content, landing pages, and conversion events."
     },
     {
       "id": "web-dev-project",
       "type": "Demo Project",
       "title": "Business Website Build",
       "category": "Web Development",
-      "challenge": "Building a responsive business portfolio with a dark glassmorphism aesthetic, clear navigation, and accessible controls.",
-      "solution": "Implemented the portfolio interface with semantic HTML, responsive CSS, client-side JavaScript interactions, and a server-side chat/contact integration.",
-      "process": "Interface Structure → Responsive Styling → Client Interactions → Integration Verification",
-      "technologies": ["HTML5", "CSS3", "JavaScript", "Vercel serverless API routes"],
-      "outcome": "Responsive behavior and interaction flows are implemented. No measured Core Web Vitals results or client performance metrics are documented."
+      "challenge": "Designing a responsive business portfolio with a dark visual system, accessible controls, and a clear path from discovery to enquiry.",
+      "solution": "Built the front-end structure, responsive navigation, contact flow, SEO foundations, and supporting Node.js API routes for this portfolio demo.",
+      "process": "UI Prototyping → Responsive Coding → API Integration → Accessibility Testing",
+      "technologies": ["HTML5", "CSS3", "JavaScript", "Node.js", "Express", "REST APIs"],
+      "outcome": "Concept outcome: a responsive case-study direction for demonstrating web development and enquiry workflows."
     },
     {
       "id": "uiux-project",
@@ -155,7 +201,7 @@
       "solution": "Constructed end-to-end design specifications, interactive Figma prototypes, and a unified design system with dark-mode aesthetic.",
       "process": "User Journeys → Wireframes → High-Fidelity Mockups → Interactive Prototyping",
       "technologies": ["Figma", "Wireframes", "Design Systems", "Interaction Design"],
-      "outcome": "Delivered a refined, accessible UI prototype with tested user task completion flows."
+      "outcome": "Concept outcome: an accessible UI prototype direction with documented user flows and reusable interface patterns."
     }
   ],
   "workProcess": [
@@ -168,29 +214,37 @@
   ],
   "faqs": [
     {
+      "question": "What is H.X.S.N Digital Technologies?",
+      "answer": "H.X.S.N Digital Technologies (also referred to as HXSN Digital Tech or HXSN Digital) is the digital services brand and portfolio of Muhammad Hasnain, focused on SEO, digital marketing, web development, UI/UX design, and Python automation."
+    },
+    {
+      "question": "Who is Muhammad Hasnain and who is behind HXSN Digital Tech?",
+      "answer": "Muhammad Hasnain is a digital marketer, SEO specialist, and web developer based in Pakistan and is the founder behind H.X.S.N Digital Technologies (HXSN Digital Tech)."
+    },
+    {
+      "question": "What services does Muhammad Hasnain provide?",
+      "answer": "Through H.X.S.N Digital Technologies, Muhammad Hasnain provides Search Engine Optimization (SEO), Digital Marketing, Social Media Marketing, Website Development, UI/UX Design, Python Automation, and the portfolio AI Assistant (JARVIS)."
+    },
+    {
+      "question": "Does HXSN Digital Technologies offer SEO services?",
+      "answer": "Yes. H.X.S.N Digital Technologies offers technical SEO audits, on-page SEO optimization, keyword research, structured data setup, and Search Console/GA4 measurement for businesses in Pakistan and internationally."
+    },
+    {
+      "question": "Does Muhammad Hasnain work with international clients?",
+      "answer": "Yes. While based in Pakistan, Muhammad Hasnain collaborates remotely with both local and international clients on web development, SEO, digital marketing, and automation projects."
+    },
+    {
       "question": "How long does a website take to design and build?",
-      "answer": "Timing depends on project scope, pages, and requirements. A focused landing page can typically take 1–2 weeks, while a full custom website with SEO architecture and backend systems usually takes 3–4 weeks."
+      "answer": "Timing depends on scope, pages, content and feedback speed. A focused landing page can move quickly (1–2 weeks); a full custom website with SEO architecture needs more planning, build time and testing (3–4 weeks)."
     },
     {
-      "question": "Do you provide SEO and digital marketing services?",
-      "answer": "Yes. As H.X.S.N Digital Technologies, Hasnain offers comprehensive SEO (technical audits, on-page optimization, keyword research, link building) and digital marketing campaigns to ensure your site is discoverable and drives measurable business growth."
-    },
-    {
-      "question": "Can you redesign an existing website?",
-      "answer": "Yes. I can audit your current website, identify technical SEO and UX bottlenecks, modernize the interface, and rebuild key pages for fast mobile speed and Core Web Vitals compliance."
-    },
-    {
-      "question": "What information do you need before starting a project?",
-      "answer": "A summary of your business goals, target audience, primary services or products, current website URL (if you have one), and your preferred launch timeline is sufficient to begin the discovery process."
-    },
-    {
-      "question": "Do you provide Python development and automation?",
-      "answer": "Yes. I develop custom Python applications, automation scripts, backend services, REST APIs, and data processing tools tailored to your operational needs."
+      "question": "How can I contact Muhammad Hasnain?",
+      "answer": "You can submit a project brief through the Contact form, email muhammadhasnayn007@gmail.com directly, message on WhatsApp, or connect on LinkedIn."
     }
   ],
   "leadQualification": {
     "intentKeywords": [
-      "hire", "project", "quote", "cost", "price", "budget", "need a website", "need seo", 
+      "hire", "project", "quote", "cost", "price", "budget", "need a website", "need seo",
       "need python", "build a website", "redesign", "timeline", "inquiry", "contact you",
       "chahiye", "website banwani hai", "kaam karwana hai", "project banana hai", "seo karwana hai"
     ],
