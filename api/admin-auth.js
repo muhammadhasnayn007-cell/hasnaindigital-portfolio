@@ -140,7 +140,10 @@ module.exports = async function handler(req, res) {
             options: { redirectTo }
           });
           if (linkErr) throw linkErr;
-          actionLink = linkData?.properties?.action_link || '';
+          const hashedToken = linkData?.properties?.hashed_token || '';
+          actionLink = hashedToken
+            ? `${safeSiteUrl}/reset-password.html?token_hash=${encodeURIComponent(hashedToken)}&type=recovery`
+            : (linkData?.properties?.action_link || '');
         } catch (genErr) {
           console.warn('[v0] Admin generateLink recovery fallback:', redactSecrets(genErr.message || ''));
         }
