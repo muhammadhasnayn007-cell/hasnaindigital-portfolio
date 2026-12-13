@@ -199,18 +199,18 @@
       <svg class="chart-svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="Website Analytics Area Chart">
         <defs>
           <linearGradient id="hxsnAreaGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#FF792E" stop-opacity="0.48"/>
-            <stop offset="75%" stop-color="#A65A29" stop-opacity="0.12"/>
-            <stop offset="100%" stop-color="#0C0907" stop-opacity="0"/>
+            <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.45"/>
+            <stop offset="75%" stop-color="#1D4ED8" stop-opacity="0.12"/>
+            <stop offset="100%" stop-color="#07090F" stop-opacity="0"/>
           </linearGradient>
         </defs>
         ${yTicks}
         <path d="${areaPath}" fill="url(#hxsnAreaGrad)"/>
-        <path d="${linePath}" fill="none" stroke="#FFAD55" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
-        <line x1="${padL}" y1="${padT + innerH + 6}" x2="${w - padR}" y2="${padT + innerH + 6}" stroke="rgba(81,229,161,0.22)" stroke-width="3" stroke-linecap="round"/>
-        <line x1="${padL}" y1="${padT + innerH + 6}" x2="${activePt.x.toFixed(1)}" y2="${padT + innerH + 6}" stroke="#51E5A1" stroke-width="3" stroke-linecap="round"/>
-        <circle id="chartGlow" cx="${activePt.x.toFixed(1)}" cy="${activePt.y.toFixed(1)}" r="10" fill="rgba(255,173,85,0.28)"/>
-        <circle id="chartDot" cx="${activePt.x.toFixed(1)}" cy="${activePt.y.toFixed(1)}" r="4.5" fill="#FFF9F4" stroke="#FF792E" stroke-width="2"/>
+        <path d="${linePath}" fill="none" stroke="#3B82F6" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+        <line x1="${padL}" y1="${padT + innerH + 6}" x2="${w - padR}" y2="${padT + innerH + 6}" stroke="rgba(52,211,153,0.22)" stroke-width="3" stroke-linecap="round"/>
+        <line x1="${padL}" y1="${padT + innerH + 6}" x2="${activePt.x.toFixed(1)}" y2="${padT + innerH + 6}" stroke="#34D399" stroke-width="3" stroke-linecap="round"/>
+        <circle id="chartGlow" cx="${activePt.x.toFixed(1)}" cy="${activePt.y.toFixed(1)}" r="10" fill="rgba(59,130,246,0.32)"/>
+        <circle id="chartDot" cx="${activePt.x.toFixed(1)}" cy="${activePt.y.toFixed(1)}" r="4.5" fill="#F8FAFC" stroke="#2563EB" stroke-width="2"/>
         ${xLabels}
         ${pts.map((p, idx) => `<circle class="chart-hit" data-idx="${idx}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="14" fill="transparent" style="cursor:pointer"/>`).join('')}
       </svg>
@@ -293,6 +293,9 @@
     const activeCount = state.inquiries.filter((i) => ['contacted', 'qualified'].includes(i.status)).length;
     const followUpCount = state.inquiries.filter((i) => Boolean(i.follow_up_at) || i.status === 'contacted').length;
 
+    const completedCount = state.inquiries.filter((i) => i.status === 'converted').length;
+    const inReviewCount = state.inquiries.filter((i) => ['contacted', 'qualified'].includes(i.status)).length;
+    const activeProjectsCount = newCount + inReviewCount;
     const svcCounts = new Map();
     for (const i of state.inquiries) {
       const s = i.project_type || 'General';
@@ -319,7 +322,7 @@
           <section class="card-glass card-analytics">
             <div class="card-head">
               <div>
-                <h2 class="card-title">Website Analytics</h2>
+                <h2 class="card-title">Website visitors</h2>
                 <div class="hero-metric-row">
                   <span class="hero-metric">${Number(a.pageViews || 0).toLocaleString()}</span>
                   <span class="mint-pill">${a.growthPct >= 0 ? '↑' : '↓'} ${Math.abs(a.growthPct || 0)}%</span>
@@ -341,13 +344,13 @@
             <div class="chart-footer">
               <span>Total Events: <strong>${Number(a.totalEvents || 0).toLocaleString()}</strong> · Conversion Rate: <strong>${a.conversionRate || 0}%</strong></span>
               <div class="legend-dots">
-                <span class="legend-dot"><i style="background:#FFAD55"></i>Page Views</span>
-                <span class="legend-dot"><i style="background:#51E5A1"></i>Activity Progress</span>
+                <span class="legend-dot"><i style="background:#3B82F6"></i>Visitors</span>
+                <span class="legend-dot"><i style="background:#34D399"></i>Returning</span>
               </div>
             </div>
           </section>
 
-          <!-- BOTTOM ROW: PROMO CARD + MONTHLY ENQUIRIES BAR CHART -->
+          <!-- BOTTOM ROW: BRAND CARD + PROJECT ENQUIRIES BAR CHART -->
           <div class="dash-bottom-row">
             <section class="card-promo">
               <div class="promo-orb-1"></div>
@@ -360,20 +363,20 @@
                 <span class="promo-status">● Available</span>
               </div>
               <div class="promo-copy">
-                <h3>Welcome back, Hasnain.</h3>
-                <p>"Manage your projects, clients and digital presence from one place."</p>
+                <h3>HXSN Digital Technologies</h3>
+                <p>Muhammad Hasnain<br>Digital Marketer &amp; Web Developer</p>
               </div>
               <div class="promo-stats">
                 <strong>${totalInq}</strong> Total Enquiries · <strong>${newCount}</strong> New<br>
                 <span>${escapeHtml(latestActivity)}</span>
               </div>
-              <a class="promo-cta" href="/" target="_blank" rel="noopener noreferrer">Visit Portfolio</a>
+              <a class="promo-cta" href="/" target="_blank" rel="noopener noreferrer">View profile ›</a>
             </section>
 
             <section class="card-glass">
               <div class="card-head">
                 <div>
-                  <h2 class="card-title">Monthly Enquiries</h2>
+                  <h2 class="card-title">Project enquiries</h2>
                   <div class="hero-metric-row">
                     <span class="hero-metric" style="font-size:28px;">${totalInq}</span>
                     <span class="mint-pill">${newCount} new · ${activeCount} active</span>
@@ -381,61 +384,57 @@
                 </div>
                 <div class="filter-pills">
                   <button type="button" id="barSortBtn" class="filter-pill is-active">${state.barSort === 'chrono' ? 'Sort ↑↓' : 'Top ↓'}</button>
-                  <button type="button" id="barRangeBtn" class="filter-pill">${state.barMonths}M ▾</button>
+                  <button type="button" id="barRangeBtn" class="filter-pill">${state.barMonths === 6 ? 'Monthly ▾' : '12M ▾'}</button>
                 </div>
               </div>
               <div id="barChartBox" class="bar-chart-wrap"></div>
               <div class="chart-footer">
                 <span>Top Service: <strong>${topSvc ? `${escapeHtml(topSvc[0])} (${topSvc[1]})` : 'No data yet'}</strong></span>
-                <span>Real Supabase Records</span>
+                <span>Live Supabase Sync</span>
               </div>
             </section>
           </div>
         </div>
 
-        <!-- RIGHT SIDE WARM COPPER PANEL -->
+        <!-- RIGHT SIDE COBALT CLIENT PROJECTS PANEL -->
         <aside class="right-panel">
           <div class="rp-head">
-            <h2>Project Enquiries</h2>
-            <button type="button" id="rpViewAllBtn" class="rp-pill-btn">View All (${totalInq})</button>
-          </div>
-          <div class="stack-tabs" id="stackTabs">
-            <button type="button" class="stack-tab ${state.stackFilter === 'new' ? 'is-active' : ''}" data-stack="new">New (${newCount})</button>
-            <button type="button" class="stack-tab ${state.stackFilter === 'active' ? 'is-active' : ''}" data-stack="active">Active (${activeCount})</button>
-            <button type="button" class="stack-tab ${state.stackFilter === 'followup' ? 'is-active' : ''}" data-stack="followup">Follow-ups (${followUpCount})</button>
+            <h2>Client projects</h2>
+            <button type="button" id="rpViewAllBtn" class="rp-pill-btn">View all ›</button>
           </div>
 
           <div class="card-stack">
-            <div class="stack-layer-2"></div>
-            <div class="stack-layer-1"></div>
-            <div class="stack-front">
+            <div class="stack-layer-2"><span>Completed</span><span>${completedCount}</span></div>
+            <div class="stack-layer-1"><span>In review</span><span>${inReviewCount}</span></div>
+            <div class="stack-front" id="rpStackCard" role="button" tabindex="0" title="Open latest enquiry">
+              <div class="stack-card-brand">
+                <span class="stack-hxsn-word">HXSN</span>
+                <img src="/images/brand-monogram-128.png" alt="HX" style="width:24px;height:24px;border-radius:50%;">
+              </div>
+              <div class="stack-chip-row"><span class="stack-chip" aria-hidden="true"></span></div>
+              <div class="stack-front-top">
+                <div>
+                  <p class="stack-client">Active projects</p>
+                  <div class="stack-budget">${activeProjectsCount}</div>
+                </div>
+                <span class="stack-avail-pill">Available</span>
+              </div>
               ${
                 featured
-                  ? `<div class="stack-front-top">
-                      <div>
-                        <p class="stack-client">${escapeHtml(featured.full_name)}</p>
-                        <p class="stack-service">${escapeHtml(featured.project_type || 'General Enquiry')}</p>
-                      </div>
-                      ${statusBadge(featured.status)}
-                    </div>
-                    <div class="stack-budget">${escapeHtml(featured.budget || 'Budget TBD')}</div>
-                    <div class="stack-meta">
-                      <span>Timeline: ${escapeHtml(featured.timeline || 'Flexible')}</span>
-                      <span>${escapeHtml(featured.reference_id || '')}</span>
-                    </div>`
-                  : `<div class="empty-box" style="padding:18px 8px;">No enquiries in this category yet.</div>`
+                  ? `<div class="stack-meta"><span>${escapeHtml(featured.full_name)} · ${escapeHtml(featured.budget || 'TBD')}</span><span>${escapeHtml(featured.reference_id || '')}</span></div>`
+                  : `<div class="stack-meta"><span>No active queue</span><span>Ready</span></div>`
               }
             </div>
           </div>
 
           <div class="rp-actions">
-            <button type="button" id="rpViewDetailBtn" class="rp-btn-dark" ${featured ? '' : 'disabled'}>View Details</button>
-            <a class="rp-btn-orange" href="${featured ? `mailto:${encodeURIComponent(featured.email)}?subject=${encodeURIComponent(`Re: ${featured.project_title || 'Your Project Enquiry'} (${featured.reference_id || ''})`)}` : '#'}">Reply to Client</a>
+            <button type="button" id="rpViewDetailBtn" class="rp-btn-dark" ${featured ? '' : 'disabled'}>Schedule</button>
+            <button type="button" id="rpInboxBtn" class="rp-btn-orange">› Inbox</button>
           </div>
 
           <div class="msg-head">
-            <span>RECENT CLIENT MESSAGES</span>
-            <button type="button" id="rpMsgAllBtn">View All</button>
+            <span>Recent enquiries</span>
+            <button type="button" id="rpMsgAllBtn">View all</button>
           </div>
           <div class="msg-list">
             ${
@@ -458,7 +457,7 @@
                       </div>`
                     )
                     .join('')
-                : '<div class="empty-box">No client messages yet.</div>'
+                : '<div class="empty-box">No enquiries yet.<br><small style="color:var(--text-muted)">Your inbox is clear.</small></div>'
             }
           </div>
         </aside>
@@ -492,6 +491,8 @@
     });
 
     $('#rpViewDetailBtn')?.addEventListener('click', () => featured && openInquiryDrawer(featured.id));
+    $('#rpStackCard')?.addEventListener('click', () => (featured ? openInquiryDrawer(featured.id) : switchView('enquiries')));
+    $('#rpInboxBtn')?.addEventListener('click', () => switchView('enquiries'));
     $('#rpViewAllBtn')?.addEventListener('click', () => switchView('enquiries'));
     $('#rpMsgAllBtn')?.addEventListener('click', () => switchView('enquiries'));
     $$('[data-open-id]').forEach((el) => el.addEventListener('click', () => openInquiryDrawer(el.dataset.openId)));
@@ -581,6 +582,7 @@
   /* ==================== CLIENTS VIEW ==================== */
   function renderClientsView() {
     const byEmail = new Map();
+    const svcCounts = new Map();
     for (const i of state.inquiries) {
       const key = String(i.email || '').toLowerCase();
       if (!key) continue;
