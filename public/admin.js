@@ -156,7 +156,19 @@
   function renderAreaChart(container, series) {
     if (!container) return;
     if (!series || !series.length) {
-      container.innerHTML = '<div class="empty-box">No analytics events recorded in this date range yet.</div>';
+      const months = Array.from({ length: 6 }, (_, i) => {
+        const d = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() - (5 - i), 1));
+        return d.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' });
+      });
+      container.innerHTML = `
+        <div class="chart-empty-state">
+          <div class="empty-icon-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 20V10M10 20V4M16 20v-7M22 20v-4"/></svg>
+          </div>
+          <strong>No visitor data yet</strong>
+          <span>Analytics events will appear here automatically.</span>
+          <div class="chart-empty-months">${months.map((m) => `<span>${m}</span>`).join('')}</div>
+        </div>`;
       return;
     }
 
@@ -263,8 +275,19 @@
   function renderBarChart(container) {
     if (!container) return;
     const buckets = getMonthlyEnquiryBuckets();
-    if (!buckets.length) {
-      container.innerHTML = '<div class="empty-box">No monthly enquiry records found yet.</div>';
+    const totalBarCount = buckets.reduce((sum, b) => sum + b.count, 0);
+    if (totalBarCount === 0) {
+      container.style.gridTemplateColumns = '1fr';
+      container.innerHTML = `
+        <div class="bar-empty-state">
+          <div class="empty-icon-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 20V10M10 20V4M16 20v-7M22 20v-4"/></svg>
+          </div>
+          <span>No enquiries this period</span>
+          <div class="bar-empty-dashes" style="grid-template-columns:repeat(${buckets.length}, 1fr)">
+            ${buckets.map((b) => `<div class="bar-dash-col"><i></i><span>${escapeHtml(b.label)}</span></div>`).join('')}
+          </div>
+        </div>`;
       return;
     }
     const maxCount = Math.max(1, ...buckets.map((b) => b.count));
@@ -367,8 +390,11 @@
                 <p>Muhammad Hasnain<br>Digital Marketer &amp; Web Developer</p>
               </div>
               <div class="promo-stats">
-                <strong>${totalInq}</strong> Total Enquiries · <strong>${newCount}</strong> New<br>
-                <span>${escapeHtml(latestActivity)}</span>
+                ${
+                  totalInq > 0
+                    ? `<strong>${totalInq}</strong> Total Enquiries · <strong>${newCount}</strong> New<br><span>${escapeHtml(latestActivity)}</span>`
+                    : `<span>Ready for new client enquiries</span>`
+                }
               </div>
               <a class="promo-cta" href="/" target="_blank" rel="noopener noreferrer">View profile ›</a>
             </section>
@@ -428,7 +454,7 @@
           </div>
 
           <div class="rp-actions">
-            <button type="button" id="rpViewDetailBtn" class="rp-btn-dark" ${featured ? '' : 'disabled'}>Schedule</button>
+            <button type="button" id="rpViewDetailBtn" class="rp-btn-dark">Schedule</button>
             <button type="button" id="rpInboxBtn" class="rp-btn-orange">› Inbox</button>
           </div>
 
@@ -490,7 +516,7 @@
       });
     });
 
-    $('#rpViewDetailBtn')?.addEventListener('click', () => featured && openInquiryDrawer(featured.id));
+    $('#rpViewDetailBtn')?.addEventListener('click', () => (featured ? openInquiryDrawer(featured.id) : toast('No enquiries to schedule yet.')));
     $('#rpStackCard')?.addEventListener('click', () => (featured ? openInquiryDrawer(featured.id) : switchView('enquiries')));
     $('#rpInboxBtn')?.addEventListener('click', () => switchView('enquiries'));
     $('#rpViewAllBtn')?.addEventListener('click', () => switchView('enquiries'));
