@@ -322,9 +322,27 @@ async function run() {
   }, dupWhRes);
   assert.strictEqual(dupWhRes.statusCode, 200);
   assert.strictEqual(dupWhRes.body.duplicate, true);
+
+  // Persistent DB deduplication across serverless cold-starts
+  const seenSvixIds = new Set(['msg_ok_1']);
+  supabaseServer.claimProcessedWebhookEvent = async ({ svixId }) => {
+    if (seenSvixIds.has(svixId)) return { claimed: false, duplicate: true };
+    seenSvixIds.add(svixId);
+    return { claimed: true, duplicate: false };
+  };
+  webhookHandler.resetProcessedWebhookEvents();
+  const coldStartDupRes = createMockRes();
+  await webhookHandler({
+    method: 'POST',
+    headers: { 'svix-id': 'msg_ok_1', 'svix-timestamp': String(nowSec), 'svix-signature': `v1,${validSig}` },
+    rawBody: whPayload
+  }, coldStartDupRes);
+  assert.strictEqual(coldStartDupRes.statusCode, 200);
+  assert.strictEqual(coldStartDupRes.body.duplicate, true);
+
   if (prevWebhookSecret === undefined) delete process.env.RESEND_WEBHOOK_SECRET;
   else process.env.RESEND_WEBHOOK_SECRET = prevWebhookSecret;
-  console.log('✓ [PASS] Resend webhook validates Svix signatures, rejects expired/invalid requests, and deduplicates events');
+  console.log('✓ [PASS] Resend webhook validates Svix signatures, rejects expired/invalid requests, and deduplicates events (memory + persistent DB)');
 
   // 9. External confirmation routes directly via SMTP when @resend.dev sandbox is configured
   const nodemailer = require('nodemailer');
