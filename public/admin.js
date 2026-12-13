@@ -1041,6 +1041,7 @@
       const wrap = $('#mfaFieldWrap');
       if (!wrap) return;
       wrap.hidden = !wrap.hidden;
+      $('#mfaToggleBtn')?.setAttribute('aria-expanded', String(!wrap.hidden));
       if (!wrap.hidden) $('#loginMfaInput')?.focus();
     });
 
@@ -1053,6 +1054,10 @@
       if (loginF) loginF.hidden = mode !== 'login';
       if (forgotF) forgotF.hidden = mode !== 'forgot';
       if (signupF) signupF.hidden = mode !== 'signup';
+      ['#loginFeedback', '#forgotFeedback', '#signupFeedback'].forEach((sel) => {
+        const el = $(sel);
+        if (el) { el.className = 'form-feedback'; el.textContent = ''; }
+      });
       if (heading) {
         heading.textContent = mode === 'signup' ? 'Sign up' : mode === 'forgot' ? 'Reset password' : 'Log in';
       }
@@ -1101,17 +1106,25 @@
     $('#forgotForm')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const fb = $('#forgotFeedback');
+      const btn = e.target.querySelector('button[type="submit"]');
       fb.className = 'form-feedback';
       fb.textContent = 'Sending recovery request…';
-      const email = new FormData(e.target).get('email');
-      const res = await fetch('/api/admin-auth', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'forgot-password', email })
-      });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok) fb.classList.add('is-ok');
-      fb.textContent = data.message || data.error || 'If that email is registered, a recovery link has been sent.';
+      if (btn) btn.disabled = true;
+      try {
+        const email = new FormData(e.target).get('email');
+        const res = await fetch('/api/admin-auth', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'forgot-password', email })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) fb.classList.add('is-ok');
+        fb.textContent = data.message || data.error || 'If that email is registered, a recovery link has been sent.';
+      } catch {
+        fb.textContent = 'Network error. Please try again.';
+      } finally {
+        if (btn) btn.disabled = false;
+      }
     });
 
     $('#loginForm')?.addEventListener('submit', async (e) => {
@@ -1198,6 +1211,14 @@
         $('#inquiryDrawer').hidden = true;
         $('#notifDropdown').hidden = true;
         $('#profileDropdown').hidden = true;
+        $('#cmdSidebar')?.classList.remove('is-mobile-open');
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      const sb = $('#cmdSidebar');
+      if (sb?.classList.contains('is-mobile-open') && !sb.contains(e.target) && !$('#mobileMenuBtn')?.contains(e.target)) {
+        sb.classList.remove('is-mobile-open');
       }
     });
 

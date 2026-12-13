@@ -71,7 +71,7 @@ a { color: inherit; }
 }
 
 .login-stage {
-  position: relative; z-index: 1; min-height: 100vh; overflow: hidden;
+  position: relative; z-index: 1; min-height: 100vh; min-height: 100dvh; overflow: hidden;
   display: grid; place-items: center; padding: 56px 18px;
   background:
     linear-gradient(180deg, rgba(13, 18, 26, 0.52), rgba(10, 15, 22, 0.48)),
@@ -169,10 +169,17 @@ a { color: inherit; }
   transition: color var(--transition);
 }
 .login-text-link:hover { color: #FFFFFF; text-decoration: underline; }
-@media (max-width: 520px) {
-  .login-corner-tl { left: 16px; top: 18px; }
+@media (max-width: 520px), (max-height: 680px) {
+  .login-stage { padding: 68px 14px 52px; overflow-y: auto; }
+  .login-minimal { padding: 28px 20px 24px; border-radius: 24px; }
+  .login-corner-tl { left: 16px; top: 18px; font-size: 11px; }
   .login-corner-tr-btn { right: 16px; top: 14px; padding: 8px 16px; }
-  .login-corner-br { right: 16px; bottom: 14px; }
+  .login-corner-br { left: 16px; right: 16px; bottom: 14px; text-align: center; }
+}
+@media (max-width: 360px) {
+  .login-corner-tl { left: 12px; font-size: 10px; letter-spacing: 0.12em; }
+  .login-corner-tr-btn { right: 12px; padding: 7px 14px; font-size: 10.5px; }
+  .login-minimal { padding: 24px 16px 20px; }
 }
 .login-card {
   width: 100%; max-width: 440px; padding: 34px 30px;
@@ -599,6 +606,8 @@ a { color: inherit; }
   .dash-bottom-row { grid-template-columns: 1fr; }
 }
 @media (max-width: 768px) {
+  .login-stage { background-attachment: scroll; }
+  .pill-input, .cmd-input { font-size: 16px; }
   .cmd-shell { padding: 10px 12px 24px; flex-direction: column; }
   .mobile-menu-btn { display: inline-flex; }
   .cmd-sidebar {
@@ -614,6 +623,11 @@ a { color: inherit; }
   .tb-kbd { display: none; }
   .cmd-grid-2 { grid-template-columns: 1fr; }
   .drawer-kv { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .tb-left { min-width: 0; gap: 10px; flex-wrap: wrap; }
+  .tb-brand-meta { width: 100%; }
+  .card-glass { padding: 16px; border-radius: 18px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
