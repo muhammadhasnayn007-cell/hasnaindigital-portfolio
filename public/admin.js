@@ -1690,10 +1690,12 @@
       btn.textContent = 'VERIFYING…';
       try {
         const mfaVal = String(new FormData(e.target).get('mfaInput') || '').trim();
+        const compactDigits = mfaVal.replace(/[\s-]+/g, '');
+        const isTotp = /^\d{6}$/.test(compactDigits);
         const { res, data } = await authFetch({
           ...pendingMfaCreds,
-          totpCode: /^\d{6}$/.test(mfaVal) ? mfaVal : '',
-          recoveryCode: mfaVal && !/^\d{6}$/.test(mfaVal) ? mfaVal : ''
+          totpCode: isTotp ? compactDigits : '',
+          recoveryCode: !isTotp && mfaVal ? mfaVal : ''
         }, 15000);
         if (!res.ok || !data.success) {
           fb.textContent = data.error || 'Invalid 2FA or recovery code.';
