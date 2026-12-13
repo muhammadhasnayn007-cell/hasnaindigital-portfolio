@@ -26,8 +26,8 @@ const requiredFiles = [
 function validateBuildInputs() {
   const config = JSON.parse(fs.readFileSync(path.join(projectRoot, 'vercel.json'), 'utf8'));
   const packageJson = JSON.parse(fs.readFileSync(path.join(projectRoot, 'package.json'), 'utf8'));
-  const expectedInstallCommand = 'env -u npm_config_cache_dir -u NPM_CONFIG_CACHE_DIR npm install';
-  const expectedBuildCommand = 'env -u npm_config_cache_dir -u NPM_CONFIG_CACHE_DIR npm run build';
+  const expectedInstallCommand = 'node -e "for(const k of Object.keys(process.env))if(/^npm_config_cache[-_]?dir$/i.test(k))delete process.env[k];require(\'child_process\').execFileSync(\'npm\',[\'install\'],{stdio:\'inherit\'})"';
+  const expectedBuildCommand = 'node scripts/build.js';
   if (config.installCommand !== expectedInstallCommand || config.buildCommand !== expectedBuildCommand) {
     throw new Error('Vercel npm commands must remove its unsupported cache-dir environment variable.');
   }

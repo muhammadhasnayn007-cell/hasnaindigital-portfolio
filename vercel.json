@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "installCommand": "env -u npm_config_cache_dir -u NPM_CONFIG_CACHE_DIR npm install",
-  "buildCommand": "env -u npm_config_cache_dir -u NPM_CONFIG_CACHE_DIR npm run build",
+  "installCommand": "node -e \"for(const k of Object.keys(process.env))if(/^npm_config_cache[-_]?dir$/i.test(k))delete process.env[k];require('child_process').execFileSync('npm',['install'],{stdio:'inherit'})\"",
+  "buildCommand": "node scripts/build.js",
   "functions": {
     "api/index.js": {
       "includeFiles": "{server.js,api/**,lib/**,*.html,*.css,*.js,*.txt,*.xml,*.ico,*.png,*.webmanifest,images/**,fonts/**,social-icons/**,digital-marketing/**,python-development/**,seo-services/**,ui-ux-design/**,web-development/**,public/**,firebase-applet-config.json}"

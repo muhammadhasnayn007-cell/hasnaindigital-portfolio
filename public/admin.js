@@ -10,6 +10,7 @@
     analyticsDays: 30,
     barSort: 'chrono',
     barMonths: 6,
+    barPeriod: 'monthly',
     stackFilter: 'new',
     inquiries: [],
     clients: [],
@@ -223,21 +224,47 @@
   }
 
   /* ==================== INTERACTIVE AREA CHART ==================== */
-  function renderAreaChart(container, series) {
-    if (!container) return;
-    if (!series || !series.length) {
-      const months = Array.from({ length: 6 }, (_, i) => {
-        const d = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() - (5 - i), 1));
-        return d.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' });
+  function getAnalyticsAxisLabels(days) {
+    const now = new Date();
+    const d = Number(days) || 30;
+    if (d <= 1) return ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00'];
+    if (d <= 7) {
+      return Array.from({ length: 6 }, (_, i) => {
+        const dt = new Date(now.getTime() - (5 - i) * 86400000);
+        return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
       });
+    }
+    if (d <= 30) {
+      return Array.from({ length: 6 }, (_, i) => {
+        const dt = new Date(now.getTime() - (5 - i) * 5 * 86400000);
+        return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+      });
+    }
+    const monthsSpan = d >= 365 ? 12 : d >= 180 ? 6 : 3;
+    const step = monthsSpan === 12 ? 2 : 1;
+    const labels = [];
+    for (let i = 5; i >= 0; i -= 1) {
+      const dt = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i * step, 1));
+      labels.push(dt.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' }));
+    }
+    return labels;
+  }
+
+  function renderAreaChart(container, series, monthsEl) {
+    if (!container) return;
+    const labels = getAnalyticsAxisLabels(state.analyticsDays);
+    if (monthsEl) {
+      monthsEl.innerHTML = labels.map((m) => `<span>${escapeHtml(m)}</span>`).join('');
+    }
+    if (!series || !series.length) {
+      const hasAnalyticsObj = Boolean(state.analytics && state.analytics.connected !== false);
       container.innerHTML = `
-        <div class="chart-empty-state">
-          <div class="empty-icon-badge" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 20V10M10 20V4M16 20v-7M22 20v-4"/></svg>
-          </div>
-          <strong>No visitor data yet</strong>
-          <span>Analytics events will appear here automatically.</span>
-          <div class="chart-empty-months">${months.map((m) => `<span>${m}</span>`).join('')}</div>
+        <div class="hx-empty">
+          <i aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M4 20V10h4v10z M10 20V4h4v16z M16 20V7h4v13z"/></svg>
+          </i>
+          ${hasAnalyticsObj ? 'No visitor data yet' : 'Analytics not connected'}
+          <small>${hasAnalyticsObj ? 'Analytics events will appear here automatically.' : 'Visitor data is unavailable.'}</small>
         </div>`;
       return;
     }
@@ -247,7 +274,7 @@
     const padL = 12;
     const padR = 44;
     const padT = 22;
-    const padB = 26;
+    const padB = 18;
     const innerW = w - padL - padR;
     const innerH = h - padT - padB;
     const maxVal = Math.max(1, ...series.map((d) => d.views || d.events || 0));
@@ -265,35 +292,34 @@
     const yTicks = [0, 0.33, 0.66, 1].map((t) => {
       const y = padT + innerH - t * innerH;
       const lbl = Math.round(t * maxVal);
-      return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${w - padR}" y2="${y.toFixed(1)}" stroke="rgba(255,255,255,0.06)" stroke-dasharray="4 4"/><text x="${w - padR + 8}" y="${(y + 4).toFixed(1)}" fill="#85766C" font-size="10.5">${lbl}</text>`;
+      return `<text x="${w - padR + 8}" y="${(y + 4).toFixed(1)}" fill="#aebad0" font-size="11">${lbl}</text>`;
     }).join('');
-
-    const step = Math.max(1, Math.ceil(pts.length / 6));
-    const xLabels = pts
-      .filter((_, i) => i % step === 0 || i === pts.length - 1)
-      .map((p) => `<text x="${p.x.toFixed(1)}" y="${h - 4}" text-anchor="middle" fill="#85766C" font-size="10.5">${escapeHtml(p.label.slice(5) || p.label)}</text>`)
-      .join('');
 
     const activeIdx = pts.length - 1;
     const activePt = pts[activeIdx];
+
+    if (monthsEl && pts.length > 1) {
+      const step = Math.max(1, Math.ceil(pts.length / 6));
+      const xPts = pts.filter((_, i) => i % step === 0 || i === pts.length - 1);
+      monthsEl.innerHTML = xPts.map((p) => `<span>${escapeHtml(p.label.slice(5) || p.label)}</span>`).join('');
+    }
 
     container.innerHTML = `
       <svg class="chart-svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="Website Analytics Area Chart">
         <defs>
           <linearGradient id="hxsnAreaGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.45"/>
-            <stop offset="75%" stop-color="#1D4ED8" stop-opacity="0.12"/>
-            <stop offset="100%" stop-color="#07090F" stop-opacity="0"/>
+            <stop offset="0%" stop-color="#5183d3" stop-opacity="0.48"/>
+            <stop offset="75%" stop-color="#1D4ED8" stop-opacity="0.14"/>
+            <stop offset="100%" stop-color="#07090e" stop-opacity="0"/>
           </linearGradient>
         </defs>
         ${yTicks}
         <path d="${areaPath}" fill="url(#hxsnAreaGrad)"/>
-        <path d="${linePath}" fill="none" stroke="#3B82F6" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
-        <line x1="${padL}" y1="${padT + innerH + 6}" x2="${w - padR}" y2="${padT + innerH + 6}" stroke="rgba(52,211,153,0.22)" stroke-width="3" stroke-linecap="round"/>
-        <line x1="${padL}" y1="${padT + innerH + 6}" x2="${activePt.x.toFixed(1)}" y2="${padT + innerH + 6}" stroke="#34D399" stroke-width="3" stroke-linecap="round"/>
-        <circle id="chartGlow" cx="${activePt.x.toFixed(1)}" cy="${activePt.y.toFixed(1)}" r="10" fill="rgba(59,130,246,0.32)"/>
-        <circle id="chartDot" cx="${activePt.x.toFixed(1)}" cy="${activePt.y.toFixed(1)}" r="4.5" fill="#F8FAFC" stroke="#2563EB" stroke-width="2"/>
-        ${xLabels}
+        <path d="${linePath}" fill="none" stroke="#5183d3" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+        <line x1="${padL}" y1="${padT + innerH + 6}" x2="${w - padR}" y2="${padT + innerH + 6}" stroke="rgba(104,237,168,0.22)" stroke-width="3" stroke-linecap="round"/>
+        <line x1="${padL}" y1="${padT + innerH + 6}" x2="${activePt.x.toFixed(1)}" y2="${padT + innerH + 6}" stroke="#68eda8" stroke-width="3" stroke-linecap="round"/>
+        <circle id="chartGlow" cx="${activePt.x.toFixed(1)}" cy="${activePt.y.toFixed(1)}" r="10" fill="rgba(102,159,255,0.34)"/>
+        <circle id="chartDot" cx="${activePt.x.toFixed(1)}" cy="${activePt.y.toFixed(1)}" r="4.5" fill="#ffffff" stroke="#5183d3" stroke-width="2"/>
         ${pts.map((p, idx) => `<circle class="chart-hit" data-idx="${idx}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="14" fill="transparent" style="cursor:pointer"/>`).join('')}
       </svg>
       <div id="chartTooltip" class="chart-tooltip" style="left:${Math.min(68, Math.max(18, (activePt.x / w) * 100))}%;top:${Math.max(22, (activePt.y / h) * 100)}%">
@@ -318,11 +344,28 @@
     });
   }
 
-  /* ==================== MONTHLY ENQUIRIES BAR CHART ==================== */
-  function getMonthlyEnquiryBuckets() {
+  /* ==================== MONTHLY / DAILY ENQUIRIES BAR CHART ==================== */
+  function getEnquiryBuckets() {
     const map = new Map();
     const now = new Date();
-    for (let i = state.barMonths - 1; i >= 0; i -= 1) {
+    if (state.barPeriod === 'daily') {
+      for (let i = 5; i >= 0; i -= 1) {
+        const d = new Date(now.getTime() - i * 86400000);
+        const key = d.toISOString().slice(0, 10);
+        const label = d.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' });
+        map.set(key, { key, label, count: 0 });
+      }
+      for (const inq of state.inquiries) {
+        const d = new Date(inq.created_at);
+        if (Number.isNaN(d.getTime())) continue;
+        const key = d.toISOString().slice(0, 10);
+        if (map.has(key)) map.get(key).count += 1;
+      }
+      return [...map.values()];
+    }
+
+    const monthsCount = state.barPeriod === 'yearly' ? 12 : 6;
+    for (let i = monthsCount - 1; i >= 0; i -= 1) {
       const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
       const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
       const label = d.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' });
@@ -332,63 +375,64 @@
       const d = new Date(inq.created_at);
       if (Number.isNaN(d.getTime())) continue;
       const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
-      const label = d.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' });
-      const cur = map.get(key) || { key, label, count: 0 };
-      cur.count += 1;
-      map.set(key, cur);
+      if (map.has(key)) map.get(key).count += 1;
     }
-    let arr = [...map.values()].sort((a, b) => a.key.localeCompare(b.key)).slice(-state.barMonths);
+    let arr = [...map.values()].sort((a, b) => a.key.localeCompare(b.key)).slice(-monthsCount);
     if (state.barSort === 'desc') arr = [...arr].sort((a, b) => b.count - a.count);
     return arr;
   }
 
   function renderBarChart(container) {
     if (!container) return;
-    const buckets = getMonthlyEnquiryBuckets();
+    const buckets = getEnquiryBuckets();
     const totalBarCount = buckets.reduce((sum, b) => sum + b.count, 0);
     if (totalBarCount === 0) {
-      container.style.gridTemplateColumns = '1fr';
-      container.innerHTML = `
-        <div class="bar-empty-state">
-          <div class="empty-icon-badge" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 20V10M10 20V4M16 20v-7M22 20v-4"/></svg>
-          </div>
-          <span>No enquiries this period</span>
-          <div class="bar-empty-dashes" style="grid-template-columns:repeat(${buckets.length}, 1fr)">
-            ${buckets.map((b) => `<div class="bar-dash-col"><i></i><span>${escapeHtml(b.label)}</span></div>`).join('')}
-          </div>
+      container.innerHTML =
+        buckets.map((b) => `<div class="hx-col"><div class="hx-bar"></div><small>${escapeHtml(b.label)}</small></div>`).join('') +
+        `<div class="hx-empty">
+          <i aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M4 20V10h4v10z M10 20V4h4v16z M16 20V7h4v13z"/></svg>
+          </i>
+          No enquiries this period
+          <small></small>
         </div>`;
       return;
     }
     const maxCount = Math.max(1, ...buckets.map((b) => b.count));
-    container.style.gridTemplateColumns = `repeat(${buckets.length}, 1fr)`;
     container.innerHTML = buckets
       .map((b) => {
         const isPeak = b.count === maxCount;
-        const pct = Math.max(14, Math.round((b.count / maxCount) * 100));
-        return `<div class="bar-col ${isPeak ? 'is-highlight' : ''}" title="${escapeHtml(b.key)}: ${b.count} enquiries">
-          <div class="bar-track">
-            <div class="bar-fill" style="height:${pct}%">
-              <span class="bar-val">${b.count}</span>
-            </div>
+        const pct = Math.max(12, Math.round((b.count / maxCount) * 82));
+        return `<div class="hx-col" title="${escapeHtml(b.key)}: ${b.count} enquiries">
+          <div class="hx-bar ${isPeak ? 'best' : ''}" style="height:${pct}%">
+            <span>${b.count}</span>
           </div>
-          <span class="bar-lbl">${escapeHtml(b.label)}</span>
+          <small>${escapeHtml(b.label)}</small>
         </div>`;
       })
       .join('');
   }
 
-  /* ==================== DASHBOARD OVERVIEW ==================== */
+  /* ==================== DASHBOARD OVERVIEW (HXSN-ANIMATED) ==================== */
+  function buildPosterWavePaths() {
+    return (
+      '<defs><linearGradient id="hxPosterGrad" x2=".85" y2=".6">' +
+      '<stop stop-color="#85b1f9"/><stop offset=".21" stop-color="#133265"/>' +
+      '<stop offset=".6" stop-color="#071333"/><stop offset=".95" stop-color="#255999"/>' +
+      '</linearGradient></defs>' +
+      Array.from({ length: 52 }, (_, j) =>
+        `<path transform="translate(${j * 2} ${j * 2})" d="M-110 293Q-53 125 82 152C232 178 154 -15 339 10L345 310Z" fill="url(#hxPosterGrad)" stroke="#78acf444" stroke-width=".9"/>`
+      ).join('')
+    );
+  }
+
   function renderDashboardView() {
     const a = state.analytics || { pageViews: 0, totalEvents: 0, conversionRate: 0, growthPct: 0, series: [], contactStarts: 0 };
     const totalInq = state.inquiries.length;
-    const newCount = state.inquiries.filter((i) => i.status === 'new').length;
-    const activeCount = state.inquiries.filter((i) => ['contacted', 'qualified'].includes(i.status)).length;
-    const followUpCount = state.inquiries.filter((i) => Boolean(i.follow_up_at) || i.status === 'contacted').length;
-
     const completedCount = state.projects.filter((p) => p.status === 'completed').length;
     const inReviewCount = state.projects.filter((p) => p.status === 'in_review').length;
     const activeProjectsCount = state.projects.filter((p) => ['pending', 'in_progress', 'on_hold'].includes(p.status)).length;
+
     const owner = state.settings || {
       display_name: 'Muhammad Hasnain',
       brand_name: 'HXSN Digital Technologies',
@@ -402,180 +446,130 @@
       unavailable: 'Unavailable'
     };
     const availPillText = availLabels[owner.availability_status] || 'Available';
-    const growthLabel = a.growthPct === null || a.growthPct === undefined
-      ? 'No prior data'
-      : `${a.growthPct >= 0 ? '↑' : '↓'} ${Math.abs(a.growthPct)}%`;
-    const svcCounts = new Map();
-    for (const i of state.inquiries) {
-      const s = i.project_type || 'General';
-      svcCounts.set(s, (svcCounts.get(s) || 0) + 1);
-    }
-    const topSvc = [...svcCounts.entries()].sort((x, y) => y[1] - x[1])[0];
+    const hasGrowth = a.growthPct !== null && a.growthPct !== undefined && Number(a.pageViews || 0) > 0;
+    const growthLabel = hasGrowth ? `${a.growthPct >= 0 ? '↑' : '↓'} ${Math.abs(a.growthPct)}%` : '';
+    const periodLabel = state.barPeriod === 'daily' ? 'Daily' : state.barPeriod === 'yearly' ? 'Yearly' : 'Monthly';
 
-    const stackPool = state.inquiries.filter((i) => {
-      if (state.stackFilter === 'new') return i.status === 'new';
-      if (state.stackFilter === 'active') return ['contacted', 'qualified'].includes(i.status);
-      return Boolean(i.follow_up_at) || i.status === 'contacted';
-    });
-    const featured = stackPool[0] || state.inquiries[0] || null;
+    const chipSvg = '<svg class="hx-chip" viewBox="0 0 52 40" aria-hidden="true"><path d="M0 10H13L19 16V24L13 30H0M52 10H39L33 16V24L39 30H52M0 20H19M33 20H52M13 0V10M39 0V10M13 40V30M39 40V30M19 16H33M19 24H33" stroke="#607288" fill="none"/></svg>';
 
-    const latestActivity = state.inquiries[0]
-      ? `Latest: ${state.inquiries[0].full_name} (${state.inquiries[0].project_type})`
-      : 'No enquiries recorded yet';
+    const deckCards = [
+      { key: 'completed', label: 'Completed projects', shortLabel: 'Completed', count: completedCount, badge: 'Done' },
+      { key: 'in_review', label: 'In review', shortLabel: 'In review', count: inReviewCount, badge: 'Review' },
+      { key: 'active', label: 'Active projects', shortLabel: 'Active projects', count: activeProjectsCount, badge: availPillText }
+    ];
 
     const viewRoot = $('#viewContainer');
     viewRoot.innerHTML = `
       <div class="dash-grid">
-        <div class="dash-left-col">
-          <!-- TOP LEFT: WEBSITE ANALYTICS -->
-          <section class="card-glass card-analytics">
-            <div class="card-head">
-              <div>
-                <h2 class="card-title">Website visitors</h2>
-                <div class="hero-metric-row">
-                  <span class="hero-metric">${Number(a.pageViews || 0).toLocaleString()}</span>
-                  <span class="mint-pill">${growthLabel}</span>
-                </div>
-              </div>
-              <div class="filter-pills" id="analyticsFilters">
-                ${[
-                  { d: 365, l: '1 Year' },
-                  { d: 180, l: '6 Months' },
-                  { d: 90, l: '3 Months' },
-                  { d: 30, l: '1 Month' },
-                  { d: 7, l: '7 Days' },
-                  { d: 1, l: 'Today' }
-                ]
-                  .map((f) => `<button type="button" class="filter-pill ${state.analyticsDays === f.d ? 'is-active' : ''}" data-days="${f.d}">${f.l}</button>`)
-                  .join('')}
-              </div>
+        <section class="hx-sec hx-chart">
+          <div class="hx-row">
+            <div>
+              <h2>Website visitors</h2>
+              <div class="hx-num">${Number(a.pageViews || 0).toLocaleString()}${growthLabel ? `<span class="hx-up">${escapeHtml(growthLabel)}</span>` : ''}</div>
             </div>
-            <div id="areaChartBox" class="chart-box"></div>
-            <div class="chart-footer">
-              <span>Total Events: <strong>${Number(a.totalEvents || 0).toLocaleString()}</strong> · Conversion Rate: <strong>${a.conversionRate || 0}%</strong></span>
-              <div class="legend-dots">
-                <span class="legend-dot"><i style="background:#3B82F6"></i>Visitors</span>
-                <span class="legend-dot"><i style="background:#34D399"></i>Returning</span>
-              </div>
+            <div class="hx-range" id="analyticsFilters">
+              ${[
+                { d: 365, l: '1 year' },
+                { d: 180, l: '6 months' },
+                { d: 90, l: '3 months' },
+                { d: 30, l: '1 month' },
+                { d: 7, l: '7 days' },
+                { d: 1, l: 'Today' }
+              ]
+                .map((f) => `<button type="button" class="${state.analyticsDays === f.d ? 'sel' : ''}" data-days="${f.d}">${f.l}</button>`)
+                .join('')}
             </div>
-          </section>
-
-          <!-- BOTTOM ROW: BRAND CARD + PROJECT ENQUIRIES BAR CHART -->
-          <div class="dash-bottom-row">
-            <section class="card-promo">
-              <div class="promo-orb-1"></div>
-              <div class="promo-orb-2"></div>
-              <div class="promo-top">
-                <div class="promo-monogram">
-                  <img src="/images/hxn-admin-logo-128.png" alt="HXN">
-                  <span>${escapeHtml(owner.brand_name || 'HXSN Digital Technologies')}</span>
-                </div>
-                <span class="promo-status">● ${escapeHtml(availPillText)}</span>
-              </div>
-              <div class="promo-copy">
-                <h3>${escapeHtml(owner.brand_name || 'HXSN Digital Technologies')}</h3>
-                <p>${escapeHtml(owner.display_name || 'Muhammad Hasnain')}<br>${escapeHtml(owner.title || 'Digital Marketer & Web Developer')}</p>
-              </div>
-              <div class="promo-stats">
-                ${
-                  totalInq > 0
-                    ? `<strong>${totalInq}</strong> Total Enquiries · <strong>${newCount}</strong> New<br><span>${escapeHtml(latestActivity)}</span>`
-                    : `<span>Ready for new client enquiries</span>`
-                }
-              </div>
-              <a class="promo-cta" href="/" target="_blank" rel="noopener noreferrer">View profile ›</a>
-            </section>
-
-            <section class="card-glass">
-              <div class="card-head">
-                <div>
-                  <h2 class="card-title">Project enquiries</h2>
-                  <div class="hero-metric-row">
-                    <span class="hero-metric" style="font-size:28px;">${totalInq}</span>
-                    <span class="mint-pill">${newCount} new · ${activeCount} active</span>
-                  </div>
-                </div>
-                <div class="filter-pills">
-                  <button type="button" id="barSortBtn" class="filter-pill is-active">${state.barSort === 'chrono' ? 'Sort ↑↓' : 'Top ↓'}</button>
-                  <button type="button" id="barRangeBtn" class="filter-pill">${state.barMonths === 6 ? 'Monthly ▾' : '12M ▾'}</button>
-                </div>
-              </div>
-              <div id="barChartBox" class="bar-chart-wrap"></div>
-              <div class="chart-footer">
-                <span>Top Service: <strong>${topSvc ? `${escapeHtml(topSvc[0])} (${topSvc[1]})` : 'No data yet'}</strong></span>
-                <span>Live Supabase Sync</span>
-              </div>
-            </section>
           </div>
-        </div>
+          <div id="areaChartBox" class="hx-plot"></div>
+          <div class="hx-months" id="hxMonths"></div>
+          <div class="hx-legend">
+            <b></b>Visitors <b class="is-ret"></b>Returning
+            <div class="grow"></div>
+            <span class="hx-mut">Total Events: ${Number(a.totalEvents || 0).toLocaleString()} · Conversion: ${a.conversionRate || 0}%</span>
+          </div>
+        </section>
 
-        <!-- RIGHT SIDE COBALT CLIENT PROJECTS PANEL -->
-        <aside class="right-panel">
-          <div class="rp-head">
+        <section class="hx-sec hx-right">
+          <div class="hx-row">
             <h2>Client projects</h2>
-            <button type="button" id="rpViewAllBtn" class="rp-pill-btn">View all ›</button>
+            <button type="button" id="rpViewAllBtn" class="hx-pill">View all ›</button>
           </div>
-
-          <div class="card-stack">
-            <div class="stack-layer-2" id="rpLayerCompleted" role="button" tabindex="0" style="pointer-events:auto;cursor:pointer;" title="View Completed Projects"><span>Completed</span><span>${completedCount}</span></div>
-            <div class="stack-layer-1" id="rpLayerReview" role="button" tabindex="0" style="pointer-events:auto;cursor:pointer;" title="View In-Review Projects"><span>In review</span><span>${inReviewCount}</span></div>
-            <div class="stack-front" id="rpStackCard" role="button" tabindex="0" title="View Active Projects">
-              <div class="stack-card-brand">
-                <span class="stack-hxsn-word">HXSN</span>
-                <img src="/images/hxn-admin-logo-128.png" alt="HXN" style="width:26px;height:26px;border-radius:50%;">
-              </div>
-              <div class="stack-chip-row"><span class="stack-chip" aria-hidden="true"></span></div>
-              <div class="stack-front-top">
-                <div>
-                  <p class="stack-client">Active projects</p>
-                  <div class="stack-budget">${activeProjectsCount}</div>
-                </div>
-                <span class="stack-avail-pill">${escapeHtml(availPillText)}</span>
-              </div>
-              <div class="stack-meta">
-                <span>${state.clients.length} Clients · ${totalInq} Enquiries</span>
-                <span>${activeProjectsCount > 0 ? 'In Progress' : 'Ready'}</span>
-              </div>
-            </div>
+          <div class="hx-stack" id="hxDeckStack" aria-label="Project status card stack">
+            ${deckCards
+              .map(
+                (c, idx) => `<button type="button" class="hx-deck" data-pos="${idx}" data-project-filter="${c.key}" aria-pressed="${idx === 2}">
+                  <div class="strip"><span>${escapeHtml(c.shortLabel)}</span><span>${c.count}</span></div>
+                  <div class="face">
+                    <div class="hx-row"><strong>HXSN</strong><img src="/images/hxn-admin-logo-128.png" alt="HXSN Digital Technologies"></div>
+                    ${chipSvg}
+                    <div class="hx-row">
+                      <div>${escapeHtml(c.label)}<div class="hx-num">${c.count}</div></div>
+                      <span class="hx-up">${escapeHtml(c.badge)}</span>
+                    </div>
+                  </div>
+                </button>`
+              )
+              .join('')}
           </div>
-
-          <div class="rp-actions">
-            <button type="button" id="rpViewDetailBtn" class="rp-btn-dark">Schedule</button>
-            <button type="button" id="rpInboxBtn" class="rp-btn-orange">› Inbox</button>
+          <div class="hx-actions">
+            <button type="button" id="rpViewDetailBtn" class="hx-act-sched">⤷  Schedule</button>
+            <button type="button" id="rpInboxBtn" class="hx-act-inbox">›  Inbox</button>
           </div>
-
-          <div class="msg-head">
-            <span>Recent enquiries</span>
-            <button type="button" id="rpMsgAllBtn">View all</button>
+          <div class="hx-row" style="margin-top:18px">
+            <h2>Recent enquiries</h2>
+            <button type="button" id="rpMsgAllBtn" class="hx-mut" style="background:none;border:0;cursor:pointer;padding:4px 6px;">View all</button>
           </div>
-          <div class="msg-list">
+          <div id="hxRecentList">
             ${
               state.inquiries.length
                 ? state.inquiries
-                    .slice(0, 4)
+                    .slice(0, 3)
                     .map(
-                      (m) => `<div class="msg-row" data-open-id="${escapeHtml(m.id)}">
-                        <div class="msg-left">
-                          <div class="msg-avatar">${escapeHtml(initials(m.full_name))}</div>
-                          <div style="min-width:0">
-                            <div class="msg-name">${escapeHtml(m.full_name)}</div>
-                            <div class="msg-sub">${escapeHtml(m.project_type)} · ${escapeHtml(formatPkt(m.created_at).split(',')[0])}</div>
-                          </div>
+                      (m) => `<button type="button" class="hx-recent-btn" data-open-id="${escapeHtml(m.id)}">
+                        <div class="hx-avatar">${escapeHtml(initials(m.full_name))}</div>
+                        <div class="grow">
+                          <div class="hx-recent-name">${escapeHtml(m.full_name)}</div>
+                          <small>${escapeHtml(m.project_type)} · ${escapeHtml(formatPkt(m.created_at).split(',')[0])}</small>
                         </div>
-                        <div class="msg-right">
-                          <span class="msg-budget">${escapeHtml(m.budget || 'TBD')}</span>
-                          ${statusBadge(m.status)}
+                        <div style="text-align:right">
+                          <div style="font-size:13px;font-weight:600">${escapeHtml(m.budget || 'TBD')}</div>
+                          <span class="hx-state">${escapeHtml(m.status || 'new')}</span>
                         </div>
-                      </div>`
+                      </button>`
                     )
                     .join('')
-                : '<div class="empty-box">No enquiries yet.<br><small style="color:var(--text-muted)">Your inbox is clear.</small></div>'
+                : `<div class="hx-empty">
+                    <i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 5h20v14H2z M2 6l10 8L22 6"/></svg></i>
+                    No enquiries yet
+                    <small>Your inbox is clear.</small>
+                  </div>`
             }
           </div>
-        </aside>
+        </section>
+
+        <section class="hx-sec hx-poster">
+          <div class="hx-poster-brand">
+            <img src="/images/hxn-admin-logo-128.png" alt="HXSN Digital Technologies">
+            <span>HXSN DIGITAL TECH</span>
+          </div>
+          <h2>${escapeHtml(owner.brand_name || 'HXSN Digital Technologies')}</h2>
+          <p>${escapeHtml(owner.display_name || 'Muhammad Hasnain')}<br>${escapeHtml(owner.title || 'Digital Marketer & Web Developer')}</p>
+          <svg class="hx-art" viewBox="0 0 300 260" preserveAspectRatio="none" aria-hidden="true">${buildPosterWavePaths()}</svg>
+          <div class="grow"></div>
+          <a class="hx-poster-btn" href="https://hasnaindigital-portfolio.vercel.app/" target="_blank" rel="noopener noreferrer">View profile ›</a>
+        </section>
+
+        <section class="hx-sec hx-bars">
+          <div class="hx-row">
+            <h2>Project enquiries</h2>
+            <button type="button" id="barRangeBtn" class="hx-pill">${periodLabel} ⌄</button>
+          </div>
+          <div class="hx-num" id="hxBarCount">${totalInq}</div>
+          <div id="barChartBox" class="hx-columns"></div>
+        </section>
       </div>`;
 
-    renderAreaChart($('#areaChartBox'), a.series);
+    renderAreaChart($('#areaChartBox'), a.series, $('#hxMonths'));
     renderBarChart($('#barChartBox'));
 
     $$('#analyticsFilters button').forEach((btn) => {
@@ -585,27 +579,51 @@
       });
     });
 
-    $('#barSortBtn')?.addEventListener('click', () => {
-      state.barSort = state.barSort === 'chrono' ? 'desc' : 'chrono';
-      renderDashboardView();
-    });
-
     $('#barRangeBtn')?.addEventListener('click', () => {
-      state.barMonths = state.barMonths === 6 ? 12 : 6;
+      const order = ['monthly', 'daily', 'yearly'];
+      const idx = order.indexOf(state.barPeriod || 'monthly');
+      state.barPeriod = order[(idx + 1) % order.length];
       renderDashboardView();
     });
 
-    $$('#stackTabs button').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.stackFilter = btn.dataset.stack;
-        renderDashboardView();
+    // Interactive 3-card deck switching animation (matches HXSN-Animated.html promote())
+    const stack = $('#hxDeckStack');
+    if (stack) {
+      const deck = Array.from(stack.children);
+      const promote = (card) => {
+        if (!card) return;
+        if (card === deck[2]) card = deck[0];
+        const i = deck.indexOf(card);
+        if (i < 0) return;
+        deck.splice(i, 1);
+        deck.push(card);
+        deck.forEach((el, j) => {
+          el.dataset.pos = String(j);
+          el.setAttribute('aria-pressed', String(j === 2));
+        });
+        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && typeof card.animate === 'function') {
+          card.getAnimations().filter((anim) => !anim.transitionProperty).forEach((anim) => anim.cancel());
+          card.animate(
+            [{ transform: 'translateY(0)' }, { transform: 'translateY(-10px) scale(1.018)', offset: 0.38 }, { transform: 'translateY(0)' }],
+            { duration: 490, easing: 'ease-out' }
+          );
+        }
+      };
+      stack.addEventListener('click', (e) => {
+        const card = e.target.closest('.hx-deck');
+        if (card) promote(card);
       });
-    });
+      stack.addEventListener('keydown', (e) => {
+        if (['ArrowRight', 'ArrowLeft'].includes(e.key)) {
+          e.preventDefault();
+          const next = deck[e.key === 'ArrowRight' ? 1 : 0];
+          promote(next);
+          next?.focus({ preventScroll: true });
+        }
+      });
+    }
 
     $('#rpViewDetailBtn')?.addEventListener('click', () => switchView('schedule'));
-    $('#rpStackCard')?.addEventListener('click', () => { state.projectStatusFilter = 'in_progress'; switchView('projects'); });
-    $('#rpLayerReview')?.addEventListener('click', () => { state.projectStatusFilter = 'in_review'; switchView('projects'); });
-    $('#rpLayerCompleted')?.addEventListener('click', () => { state.projectStatusFilter = 'completed'; switchView('projects'); });
     $('#rpInboxBtn')?.addEventListener('click', () => switchView('enquiries'));
     $('#rpViewAllBtn')?.addEventListener('click', () => { state.projectStatusFilter = ''; switchView('projects'); });
     $('#rpMsgAllBtn')?.addEventListener('click', () => switchView('enquiries'));
