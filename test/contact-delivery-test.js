@@ -62,15 +62,15 @@ async function run() {
 
   supabaseServer.getProjectInquiryById = async (id) => inquiries.get(id) || null;
 
-  supabaseServer.createNotificationDelivery = async (inquiryId) => {
+  supabaseServer.createNotificationDelivery = async (inquiryId, deliveryType = 'contact_email') => {
     for (const d of deliveries.values()) {
-      if (d.inquiry_id === inquiryId && d.delivery_type === 'contact_email') return { ...d };
+      if (d.inquiry_id === inquiryId && d.delivery_type === deliveryType) return { ...d };
     }
-    const id = `del-${inquiryId}`;
+    const id = `del-${inquiryId}-${deliveryType}`;
     const row = {
       id,
       inquiry_id: inquiryId,
-      delivery_type: 'contact_email',
+      delivery_type: deliveryType,
       status: 'pending',
       attempt_count: 0,
       provider_id: null,
@@ -340,9 +340,72 @@ async function run() {
   assert.strictEqual(coldStartDupRes.statusCode, 200);
   assert.strictEqual(coldStartDupRes.body.duplicate, true);
 
+  // Failed webhook processing releases svix_id so retry succeeds cleanly
+  supabaseServer.releaseProcessedWebhookEvent = async (svixId) => {
+    seenSvixIds.delete(svixId);
+  };
+  const origUpdateByProvider = supabaseServer.updateNotificationDeliveryByProviderId;
+  supabaseServer.updateNotificationDeliveryByProviderId = async () => {
+    throw new Error('Transient DB write failure');
+  };
+  const retrySig = crypto
+    .createHmac('sha256', Buffer.from(rawKey, 'base64'))
+    .update(`msg_retry_1.${nowSec}.${whPayload}`, 'utf8')
+    .digest('base64');
+  const failWhRes = createMockRes();
+  await webhookHandler({
+    method: 'POST',
+    headers: { 'svix-id': 'msg_retry_1', 'svix-timestamp': String(nowSec), 'svix-signature': `v1,${retrySig}` },
+    rawBody: whPayload
+  }, failWhRes);
+  assert.strictEqual(failWhRes.statusCode, 500);
+  assert.strictEqual(seenSvixIds.has('msg_retry_1'), false, 'Failed webhook must release svix_id for safe retry');
+
+  supabaseServer.updateNotificationDeliveryByProviderId = origUpdateByProvider;
+  [...deliveries.values()][0].status = 'accepted';
+  const retryWhOkRes = createMockRes();
+  await webhookHandler({
+    method: 'POST',
+    headers: { 'svix-id': 'msg_retry_1', 'svix-timestamp': String(nowSec), 'svix-signature': `v1,${retrySig}` },
+    rawBody: whPayload
+  }, retryWhOkRes);
+  assert.strictEqual(retryWhOkRes.statusCode, 200);
+  assert.strictEqual(retryWhOkRes.body.handled, true);
+  assert.strictEqual(retryWhOkRes.body.status, 'delivered');
+
+  // Hard bounce on contact_email triggers automatic backup Gmail failover once
+  let backupCalls = 0;
+  mailer.sendBackupOwnerNotification = async (details) => {
+    backupCalls += 1;
+    assert.strictEqual(details.referenceId, [...inquiries.values()][0].reference_id);
+    return { provider: 'smtp', id: '<bounce-backup@gmail.com>', failoverUsed: true, recipient: 'hxsndigitaltech678@gmail.com' };
+  };
+  const bounceTargetRow = [...deliveries.values()][0];
+  bounceTargetRow.status = 'accepted';
+  bounceTargetRow.delivery_type = 'contact_email';
+  deliveries.delete(`del-${bounceTargetRow.inquiry_id}-owner_backup_failover`);
+  const bounceWhPayload = JSON.stringify({
+    type: 'email.bounced',
+    data: { email_id: providerId, bounce: { message: '550 Hard bounce' } }
+  });
+  const bounceSig = crypto
+    .createHmac('sha256', Buffer.from(rawKey, 'base64'))
+    .update(`msg_bounce_1.${nowSec}.${bounceWhPayload}`, 'utf8')
+    .digest('base64');
+  const bounceWhRes = createMockRes();
+  await webhookHandler({
+    method: 'POST',
+    headers: { 'svix-id': 'msg_bounce_1', 'svix-timestamp': String(nowSec), 'svix-signature': `v1,${bounceSig}` },
+    rawBody: bounceWhPayload
+  }, bounceWhRes);
+  assert.strictEqual(bounceWhRes.statusCode, 200);
+  assert.strictEqual(bounceWhRes.body.status, 'bounced');
+  assert.strictEqual(bounceWhRes.body.failoverTriggered, true);
+  assert.strictEqual(backupCalls, 1, 'Hard bounce on contact_email must trigger backup failover once');
+
   if (prevWebhookSecret === undefined) delete process.env.RESEND_WEBHOOK_SECRET;
   else process.env.RESEND_WEBHOOK_SECRET = prevWebhookSecret;
-  console.log('✓ [PASS] Resend webhook validates Svix signatures, rejects expired/invalid requests, and deduplicates events (memory + persistent DB)');
+  console.log('✓ [PASS] Resend webhook validates Svix signatures, safely retries failures, deduplicates persistently, and fails over on hard bounces');
 
   // 9. External confirmation routes directly via SMTP when @resend.dev sandbox is configured
   const nodemailer = require('nodemailer');
