@@ -237,7 +237,73 @@ async function run() {
   });
   assert.strictEqual(bouncedEvt.handled, true);
   assert.strictEqual(bouncedEvt.status, 'bounced');
-  console.log('✓ [PASS] Webhook events transition accepted -> delivered and bounced states');
+  const complainedEvt = await processResendWebhookEvent({
+    type: 'email.complained',
+    data: { email_id: providerId, reason: 'Marked as spam' }
+  });
+  assert.strictEqual(complainedEvt.handled, true);
+  assert.strictEqual(complainedEvt.status, 'complained');
+  console.log('✓ [PASS] Webhook events transition accepted -> delivered, bounced, and complained separately');
+
+  // 8b. Resend webhook HTTP handler signature validation & duplicate-event deduplication
+  const crypto = require('crypto');
+  const webhookHandler = require('../lib/api/resend-webhook');
+  webhookHandler.resetProcessedWebhookEvents();
+  const prevWebhookSecret = process.env.RESEND_WEBHOOK_SECRET;
+  delete process.env.RESEND_WEBHOOK_SECRET;
+  const noSecretRes = createMockRes();
+  await webhookHandler({ method: 'POST', headers: {}, rawBody: '{}' }, noSecretRes);
+  assert.strictEqual(noSecretRes.statusCode, 503);
+
+  const rawKey = Buffer.from('test_resend_webhook_secret_32_bytes').toString('base64');
+  process.env.RESEND_WEBHOOK_SECRET = `whsec_${rawKey}`;
+  const whPayload = JSON.stringify({
+    type: 'email.delivered',
+    created_at: '2026-12-13T12:05:00Z',
+    data: { email_id: providerId }
+  });
+  const nowSec = Math.floor(Date.now() / 1000);
+  const badSigRes = createMockRes();
+  await webhookHandler({
+    method: 'POST',
+    headers: { 'svix-id': 'msg_bad', 'svix-timestamp': String(nowSec), 'svix-signature': 'v1,invalid' },
+    rawBody: whPayload
+  }, badSigRes);
+  assert.strictEqual(badSigRes.statusCode, 401);
+
+  const expiredRes = createMockRes();
+  await webhookHandler({
+    method: 'POST',
+    headers: { 'svix-id': 'msg_old', 'svix-timestamp': String(nowSec - 600), 'svix-signature': 'v1,invalid' },
+    rawBody: whPayload
+  }, expiredRes);
+  assert.strictEqual(expiredRes.statusCode, 401);
+
+  const validSig = crypto
+    .createHmac('sha256', Buffer.from(rawKey, 'base64'))
+    .update(`msg_ok_1.${nowSec}.${whPayload}`, 'utf8')
+    .digest('base64');
+  const validWhRes = createMockRes();
+  await webhookHandler({
+    method: 'POST',
+    headers: { 'svix-id': 'msg_ok_1', 'svix-timestamp': String(nowSec), 'svix-signature': `v1,${validSig}` },
+    rawBody: whPayload
+  }, validWhRes);
+  assert.strictEqual(validWhRes.statusCode, 200);
+  assert.strictEqual(validWhRes.body.handled, true);
+  assert.strictEqual(validWhRes.body.status, 'delivered');
+
+  const dupWhRes = createMockRes();
+  await webhookHandler({
+    method: 'POST',
+    headers: { 'svix-id': 'msg_ok_1', 'svix-timestamp': String(nowSec), 'svix-signature': `v1,${validSig}` },
+    rawBody: whPayload
+  }, dupWhRes);
+  assert.strictEqual(dupWhRes.statusCode, 200);
+  assert.strictEqual(dupWhRes.body.duplicate, true);
+  if (prevWebhookSecret === undefined) delete process.env.RESEND_WEBHOOK_SECRET;
+  else process.env.RESEND_WEBHOOK_SECRET = prevWebhookSecret;
+  console.log('✓ [PASS] Resend webhook validates Svix signatures, rejects expired/invalid requests, and deduplicates events');
 
   // 9. External confirmation routes directly via SMTP when @resend.dev sandbox is configured
   const nodemailer = require('nodemailer');

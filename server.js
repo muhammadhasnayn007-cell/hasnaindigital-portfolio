@@ -25,6 +25,7 @@ const {
 const { handleChatInteraction } = require('./lib/ai');
 const contactHandler = require('./lib/api/contact');
 const contactRetryHandler = require('./lib/api/contact-retry');
+const resendWebhookHandler = require('./lib/api/resend-webhook');
 const analyticsHandler = require('./api/analytics');
 const adminAuthHandler = require('./api/admin-auth');
 const adminInquiriesHandler = require('./api/admin-inquiries');
@@ -59,8 +60,13 @@ app.use(cors({
   optionsSuccessStatus: 204
 }));
 
-// Body parsers with sensible size limits
-app.use(express.json({ limit: '5mb' }));
+// Body parsers with sensible size limits (preserve rawBody for webhook signature verification)
+app.use(express.json({
+  limit: '5mb',
+  verify: (req, _res, buf) => {
+    req.rawBody = buf.toString('utf8');
+  }
+}));
 app.use(express.urlencoded({ extended: true, limit: '100kb' }));
 
 // Lightweight security headers
@@ -231,6 +237,7 @@ app.get('/api/firebase-config', (req, res) => {
 // ==============================================================================
 app.post('/api/contact', contactHandler);
 app.post('/api/contact/retry', contactRetryHandler);
+app.post('/api/resend-webhook', resendWebhookHandler);
 
 // HXSN Assistant - AI Chat Endpoint
 app.post('/api/chat', async (req, res) => {
