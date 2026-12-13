@@ -1,20 +1,4 @@
-const { createClient } = require('@supabase/supabase-js');
-
-function adminClient() {
-  const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
-  if (!url || !key) throw new Error('Supabase server credentials are not configured.');
-  return createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
-}
-
-async function authenticate(req) {
-  const token = req.headers.authorization?.replace(/^Bearer\s+/i, '');
-  if (!token) return null;
-  const admin = adminClient();
-  const { data, error } = await admin.auth.getUser(token);
-  if (error || data.user?.app_metadata?.role !== 'admin') return null;
-  return { admin, user: data.user };
-}
+const { authenticate } = require('./admin-auth');
 
 module.exports = async function handler(req, res) {
   const auth = await authenticate(req);
@@ -23,7 +7,7 @@ module.exports = async function handler(req, res) {
     if (req.method === 'GET') {
       const search = typeof req.query?.search === 'string' ? req.query.search.trim().replace(/[%_,]/g, ' ').slice(0, 100) : '';
       const status = typeof req.query?.status === 'string' ? req.query.status : '';
-      let query = auth.admin.from('project_inquiries').select('id, reference_id, full_name, email, company, phone, preferred_contact_method, project_type, project_title, current_website_url, description, budget, timeline, status, ai_summary, admin_notes, follow_up_at, created_at, updated_at').order('created_at', { ascending: false }).limit(200);
+      let query = auth.admin.from('project_inquiries').select('id, reference_id, full_name, email, company, phone, preferred_contact_method, project_type, project_title, current_website_url, description, budget, timeline, status, attachment_path, ai_summary, admin_notes, follow_up_at, created_at, updated_at').order('created_at', { ascending: false }).limit(200);
       if (status && ['new','contacted','qualified','converted','archived'].includes(status)) query = query.eq('status', status);
       if (search) query = query.or(`full_name.ilike.%${search}%,email.ilike.%${search}%,reference_id.ilike.%${search}%,project_title.ilike.%${search}%`);
       const { data, error } = await query;

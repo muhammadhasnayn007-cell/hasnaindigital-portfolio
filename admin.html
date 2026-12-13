@@ -1,12 +1,191 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Inquiry Desk · H.X.S.N</title><meta name="robots" content="noindex, nofollow"><link rel="icon" href="/favicon.ico?v=20261213b" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=20261213b"><link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=20261213b"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261213b"><link rel="manifest" href="/site.webmanifest?v=20261213b"><link rel="stylesheet" href="/style.css"><style>
-body{background:#090708;color:#f7f3f4;font-family:Inter,system-ui,sans-serif}.admin-shell{max-width:1180px;margin:auto;padding:36px 20px}.admin-top{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:28px}.admin-kicker{color:#ff7180;font-size:11px;letter-spacing:.16em;font-weight:800}.admin-top h1{margin:8px 0 0;font-size:clamp(28px,5vw,48px)}.admin-card{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:24px}.admin-login{max-width:440px;margin:12vh auto}.admin-form{display:grid;gap:14px}.admin-form label{display:grid;gap:7px;color:#bcb1b5;font-size:12px}.admin-form input,.admin-toolbar input,.admin-toolbar select,.inquiry-row select{background:#171114;border:1px solid rgba(255,255,255,.14);border-radius:9px;color:#fff;padding:12px}.admin-button{border:0;border-radius:9px;padding:12px 16px;background:#ff596b;color:#fff;font-weight:800;cursor:pointer}.admin-button.secondary{background:rgba(255,255,255,.1)}.admin-toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}.admin-toolbar input{flex:1;min-width:180px}.inquiry-list{display:grid;gap:12px}.inquiry-row{display:grid;grid-template-columns:1.1fr 1.5fr 1fr 150px;gap:14px;align-items:center;border-top:1px solid rgba(255,255,255,.08);padding:16px 0}.inquiry-row strong{display:block}.inquiry-row small{color:#9d9095}.admin-error{color:#ff9aa4;min-height:20px}.admin-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}.admin-metrics div{padding:16px 18px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:rgba(255,255,255,.04)}.admin-metrics strong{display:block;font-size:26px}.admin-metrics small{color:#9d9095;font-size:10px;letter-spacing:.08em}@media(max-width:600px){.admin-metrics{grid-template-columns:1fr}}.admin-empty{padding:38px;text-align:center;color:#a79ba0}.admin-card h2{margin:0;font-size:22px}@media(max-width:760px){.inquiry-row{grid-template-columns:1fr}.admin-top{align-items:flex-start;flex-direction:column}}
-</style></head><body><main class="admin-shell"><section id="loginCard" class="admin-card admin-login"><p class="admin-kicker">PRIVATE WORKSPACE</p><h1>Inquiry Desk</h1><p>Sign in with an administrator account to review project enquiries.</p><form id="loginForm" class="admin-form"><label>Email<input type="email" name="email" required autocomplete="username"></label><label>Password<input type="password" name="password" required autocomplete="current-password"></label><label>2FA Code (if enabled)<input type="text" name="totpCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="6-digit code"></label><label>Recovery Code (optional)<input type="text" name="recoveryCode" maxlength="16" autocomplete="off" placeholder="XXXX-XXXX"></label><p id="loginError" class="admin-error" role="alert"></p><button class="admin-button" type="submit">SIGN IN SECURELY</button><button id="forgotToggle" class="admin-button secondary" type="button">Forgot Password?</button></form><form id="forgotForm" class="admin-form" hidden style="margin-top:16px;padding-top:16px;border-top:1px solid rgba(255,255,255,.08);"><label>Registered Admin Email<input type="email" name="email" required autocomplete="email" placeholder="Enter your admin email"></label><p id="forgotStatus" class="admin-error" role="status"></p><button class="admin-button" type="submit">SEND RECOVERY LINK</button><button id="forgotCancel" class="admin-button secondary" type="button">Back to Sign In</button></form></section><section id="dashboard" hidden><header class="admin-top"><div><p class="admin-kicker">H.X.S.N DIGITAL TECHNOLOGIES</p><h1>Project inquiries</h1></div><button id="signOut" class="admin-button secondary" type="button">SIGN OUT</button></header><div id="metrics" class="admin-metrics" aria-live="polite"><div><strong>—</strong><small>PAGE VIEWS · 30D</small></div><div><strong>—</strong><small>INQUIRY STARTS · 30D</small></div><div><strong>—</strong><small>CONVERSION · 30D</small></div></div><div class="admin-card"><div class="admin-toolbar"><input id="search" type="search" placeholder="Search name, email, reference…" aria-label="Search inquiries"><select id="status" aria-label="Filter by status"><option value="">All statuses</option><option>new</option><option>contacted</option><option>qualified</option><option>converted</option><option>archived</option></select><button id="refresh" class="admin-button" type="button">REFRESH</button></div><p id="dashboardError" class="admin-error" role="alert"></p><div id="inquiries" class="inquiry-list" aria-live="polite"></div></div></section><section id="assistantCard" class="admin-card" hidden><div class="admin-toolbar"><div><p class="admin-kicker">OWNER ASSISTANT</p><h2>Client history assistant</h2></div></div><form id="adminAssistantForm" class="admin-toolbar"><input id="adminAssistantInput" type="text" value="Give me all client history" aria-label="Ask the owner assistant"><button class="admin-button" type="submit">ASK ASSISTANT</button></form><p id="adminAssistantReply" class="admin-error" role="status"></p><div id="adminHistory" class="inquiry-list" aria-live="polite"></div></section><section id="subscriberCard" class="admin-card" hidden><div class="admin-toolbar"><div><p class="admin-kicker">NEWSLETTER</p><h2>Subscribers</h2></div><select id="subscriberStatus" aria-label="Filter subscribers"><option value="active">Active subscribers</option><option value="pending">Pending confirmation</option><option value="unsubscribed">Unsubscribed</option></select><button id="subscriberRefresh" class="admin-button" type="button">REFRESH</button></div><p id="subscriberError" class="admin-error" role="alert"></p><div id="subscribers" class="inquiry-list" aria-live="polite"></div></section><section id="securityCard" class="admin-card" hidden><div class="admin-toolbar"><div><p class="admin-kicker">SECURITY MONITORING</p><h2>Security &amp; Backup Status</h2></div><button id="securityRefresh" class="admin-button" type="button">REFRESH</button></div><div id="securityMetrics" class="admin-metrics" aria-live="polite"><div><strong>—</strong><small>2FA STATUS</small></div><div><strong>—</strong><small>FAILED LOGINS</small></div><div><strong>—</strong><small>EMAIL HEALTH</small></div></div><p id="securityMeta" class="admin-error" role="status"></p><div id="securityEvents" class="inquiry-list" aria-live="polite"></div></section></main><script>
-(() => { const $=s=>document.querySelector(s), loginCard=$('#loginCard'), dashboard=$('#dashboard'), loginForm=$('#loginForm'), loginError=$('#loginError'), error=$('#dashboardError'), list=$('#inquiries'); let token=sessionStorage.getItem('hxsn_admin_token'), mfaToken=sessionStorage.getItem('hxsn_admin_mfa')||'';
-const authHeaders=(extra={})=>{const h={Authorization:'Bearer '+token,...extra};if(mfaToken)h['X-Admin-MFA']=mfaToken;return h;};
-const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
-async function loadMetrics(){const res=await fetch('/api/admin-analytics',{headers:authHeaders()});const data=await res.json().catch(()=>({}));if(res.ok&&data.success){const values=[data.pageViews,data.contactStarts,`${data.conversionRate}%`];document.querySelectorAll('#metrics strong').forEach((el,i)=>el.textContent=values[i]);}}
-async function loadSecurity(){const secList=$('#securityEvents'),secMeta=$('#securityMeta');if(!secList)return;const res=await fetch('/api/admin-security',{headers:authHeaders()});const data=await res.json().catch(()=>({}));if(!res.ok){if(secMeta)secMeta.textContent=data.error||'Unable to load security overview.';return;}const vals=[data.twoFactor?.enabled?'2FA ACTIVE':'2FA OPTIONAL',String(data.authStats?.failedLoginCount??0),`${data.emailDeliveryHealth?.delivered??0} DEL / ${data.emailDeliveryHealth?.failed??0} FAIL`];document.querySelectorAll('#securityMetrics strong').forEach((el,i)=>el.textContent=vals[i]);const backupText=data.lastBackup?.lastBackupAt?`Last backup: ${data.lastBackup.lastBackupAt}`:`Backup: ${data.lastBackup?.status||'Not recorded'}`;if(secMeta)secMeta.textContent=`Active sessions: ${data.authStats?.activeSessionCount??0} · ${backupText} · Rate caps: ${data.rateLimitStats?.contactPerMinute??5}/m contact, ${data.rateLimitStats?.chatDailyPerUser??150}/d AI`;secList.innerHTML=(data.securityEvents||[]).length?data.securityEvents.map(ev=>`<article class="inquiry-row"><div><strong>${escape(ev.category)}</strong><small>${escape(ev.pktTimestamp||ev.timestamp)}</small></div><div><strong>${escape(String(ev.severity||'').toUpperCase())}</strong><small>${escape(ev.summary)}</small></div><div><small>Action: ${escape(ev.recommendedAction||'')}</small></div></article>`).join(''):'<p class="admin-empty">No recent security events recorded.</p>';}
-async function load(){ error.textContent=''; loadMetrics(); loadSecurity(); list.innerHTML='<p class="admin-empty">Loading secure records…</p>'; const qs=new URLSearchParams({search:$('#search').value,status:$('#status').value}); const res=await fetch('/api/admin-inquiries?'+qs,{headers:authHeaders()}); const data=await res.json().catch(()=>({})); if(!res.ok){error.textContent=data.error||'Unable to load inquiries.';list.innerHTML='';return} list.innerHTML=data.inquiries.length?data.inquiries.map(i=>`<article class="inquiry-row"><div><strong>${escape(i.project_title)}</strong><small>${escape(i.reference_id)} · ${escape(i.full_name)}</small></div><div><strong>${escape(i.email)}</strong><small>${escape(i.project_type)} · ${escape(i.budget||'Budget not set')}</small></div><div><small>${escape(i.description).slice(0,150)}</small>${i.ai_summary?.summary?`<br><small class="ai-summary">AI: ${escape(i.ai_summary.summary)}</small>`:''}</div><div><select data-id="${escape(i.id)}" aria-label="Status for ${escape(i.reference_id)}">${['new','contacted','qualified','converted','archived'].map(s=>`<option ${s===i.status?'selected':''}>${s}</option>`).join('')}</select><button class="admin-button secondary" data-process="${escape(i.id)}" type="button">AI SUMMARY</button></div></article>`).join(''):'<p class="admin-empty">No inquiries match this view.</p>'; list.querySelectorAll('select').forEach(s=>s.addEventListener('change',async()=>{const res=await fetch('/api/admin-inquiries',{method:'PATCH',headers:authHeaders({'Content-Type':'application/json'}),body:JSON.stringify({id:s.dataset.id,status:s.value})});if(!res.ok){error.textContent='Status update failed.';load()}})); list.querySelectorAll('[data-process]').forEach(b=>b.addEventListener('click',async()=>{b.disabled=true;b.textContent='PROCESSING…';const item=data.inquiries.find(i=>i.id===b.dataset.process);const res=await fetch('/api/admin-process-inquiry',{method:'POST',headers:authHeaders({'Content-Type':'application/json'}),body:JSON.stringify({id:b.dataset.process,inquiry:item})});if(!res.ok){error.textContent='AI summary failed.';b.disabled=false;b.textContent='AI SUMMARY';return}load()}));}
-function show(){loginCard.hidden=true;dashboard.hidden=false;document.querySelector('#assistantCard').hidden=false;document.querySelector('#subscriberCard').hidden=false;document.querySelector('#securityCard').hidden=false;load()} loginForm.addEventListener('submit',async e=>{e.preventDefault();loginError.textContent='';const res=await fetch('/api/admin-auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(loginForm)))});const data=await res.json().catch(()=>({}));if(!res.ok){loginError.textContent=data.error||'Sign-in failed.';return}token=data.accessToken;mfaToken=data.mfaToken||'';sessionStorage.setItem('hxsn_admin_token',token);if(mfaToken)sessionStorage.setItem('hxsn_admin_mfa',mfaToken);else sessionStorage.removeItem('hxsn_admin_mfa');show()});$('#signOut').onclick=async()=>{if(token){try{await fetch('/api/admin-auth',{method:'POST',headers:authHeaders({'Content-Type':'application/json'}),body:JSON.stringify({action:'logout'})})}catch{}}sessionStorage.removeItem('hxsn_admin_token');sessionStorage.removeItem('hxsn_admin_mfa');token=null;mfaToken='';dashboard.hidden=true;document.querySelector('#securityCard').hidden=true;loginCard.hidden=false};const forgotForm=$('#forgotForm'),forgotToggle=$('#forgotToggle'),forgotCancel=$('#forgotCancel'),forgotStatus=$('#forgotStatus');forgotToggle?.addEventListener('click',()=>{forgotForm.hidden=false;forgotToggle.hidden=true;forgotStatus.textContent='';});forgotCancel?.addEventListener('click',()=>{forgotForm.hidden=true;forgotToggle.hidden=false;forgotStatus.textContent='';});forgotForm?.addEventListener('submit',async e=>{e.preventDefault();forgotStatus.textContent='Sending recovery request…';const email=new FormData(forgotForm).get('email');const res=await fetch('/api/admin-auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'forgot-password',email})});const data=await res.json().catch(()=>({}));forgotStatus.style.color=res.ok?'#86efac':'#ff9aa4';forgotStatus.textContent=data.message||data.error||'If that email is registered, a password recovery link has been sent.';});$('#refresh').onclick=load;$('#securityRefresh').onclick=loadSecurity;$('#search').oninput=()=>load();$('#status').onchange=load;if(token)show(); })();
-const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c])),adminToken=()=>sessionStorage.getItem('hxsn_admin_token')||'',adminHeaders=(extra={})=>{const h={Authorization:'Bearer '+adminToken(),...extra};const m=sessionStorage.getItem('hxsn_admin_mfa');if(m)h['X-Admin-MFA']=m;return h;}; const assistantForm=document.querySelector('#adminAssistantForm'),assistantInput=document.querySelector('#adminAssistantInput'),assistantReply=document.querySelector('#adminAssistantReply'),assistantHistory=document.querySelector('#adminHistory'); assistantForm?.addEventListener('submit',async e=>{e.preventDefault();assistantReply.textContent='Retrieving secure client history…';assistantHistory.innerHTML='';const res=await fetch('/api/admin-chat',{method:'POST',headers:adminHeaders({'Content-Type':'application/json'}),body:JSON.stringify({message:assistantInput.value})});const data=await res.json().catch(()=>({}));if(!res.ok){assistantReply.textContent=data.error||'Unable to retrieve history.';return}assistantReply.textContent=data.reply||'';if(data.reportSent){assistantHistory.innerHTML='<p class="admin-empty">The report was accepted by the email provider. Inquiry details are not displayed in this session.</p>';return}assistantHistory.innerHTML=(data.clientHistory||[]).map(i=>`<article class="inquiry-row"><div><strong>${escape(i.project_title||'Untitled project')}</strong><small>${escape(i.reference_id||'')} · ${escape(i.created_at||'')}</small></div><div><strong>${escape(i.full_name||'Unknown client')}</strong><small>${escape(i.email||'')} · ${escape(i.status||'new')}</small></div><div><small>${escape(i.description||'').slice(0,240)}</small></div><div><small>${escape(i.budget||'Budget not set')} · ${escape(i.timeline||'Timeline not set')}</small></div></article>`).join('')||'<p class="admin-empty">No client history found.</p>'}); const subscriberStatus=document.querySelector('#subscriberStatus'),subscriberList=document.querySelector('#subscribers'),subscriberError=document.querySelector('#subscriberError'); async function loadSubscribers(){if(!subscriberList)return;subscriberError.textContent='';subscriberList.innerHTML='<p class="admin-empty">Loading subscribers…</p>';const res=await fetch('/api/admin-newsletter?status='+encodeURIComponent(subscriberStatus.value),{headers:adminHeaders()});const data=await res.json().catch(()=>({}));if(!res.ok){subscriberError.textContent=data.error||'Unable to load subscribers.';subscriberList.innerHTML='';return}subscriberList.innerHTML=data.subscribers?.length?data.subscribers.map(s=>`<article class="inquiry-row"><div><strong>${escape(s.email)}</strong><small>${escape(s.source||'portfolio_footer')}</small></div><div><strong>${escape(s.status)}</strong><small>${escape(s.subscribed_at||s.created_at||'')}</small></div><div><small>Consent: ${escape(s.consent_at||'Not recorded')}</small></div><div><small>Confirmed: ${escape(s.confirmed_at||'Pending')}</small></div></article>`).join(''):'<p class="admin-empty">No subscribers in this view.</p>'} subscriberStatus?.addEventListener('change',loadSubscribers);document.querySelector('#subscriberRefresh')?.addEventListener('click',loadSubscribers);if(sessionStorage.getItem('hxsn_admin_token'))loadSubscribers();</script></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>HXSN Command Center · H.X.S.N Digital Technologies</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="/favicon.ico?v=20261213b" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=20261213b">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=20261213b">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261213b">
+  <link rel="manifest" href="/site.webmanifest?v=20261213b">
+  <link rel="stylesheet" href="/admin.css?v=20261213cmd">
+</head>
+<body>
+  <div class="ambient-backdrop" aria-hidden="true"></div>
+
+  <!-- ==================== PREMIUM LOGIN STAGE ==================== -->
+  <main id="loginStage" class="login-stage">
+    <section class="login-card">
+      <div class="login-brand">
+        <img src="/images/brand-monogram-128.png" alt="HXSN Digital Technologies">
+        <div>
+          <div class="login-brand-kicker">HXSN DIGITAL TECHNOLOGIES</div>
+          <div class="login-brand-name">HXSN Command Center</div>
+        </div>
+      </div>
+      <h1 class="login-title">Welcome Back</h1>
+      <p class="login-sub">Sign in with your administrator account and Google Authenticator 2FA code.</p>
+
+      <form id="loginForm" class="cmd-form">
+        <div class="cmd-field">
+          <label for="loginEmail">Administrator Email</label>
+          <input id="loginEmail" class="cmd-input" type="email" name="email" required autocomplete="username" placeholder="you@example.com">
+        </div>
+        <div class="cmd-field">
+          <label for="loginPassword">Password</label>
+          <div class="cmd-input-wrap">
+            <input id="loginPassword" class="cmd-input" type="password" name="password" required autocomplete="current-password" placeholder="Enter password" style="padding-right:60px;">
+            <button id="pwToggleBtn" class="pw-toggle" type="button">Show</button>
+          </div>
+        </div>
+        <div class="cmd-grid-2">
+          <div class="cmd-field">
+            <label for="loginTotp">2FA Code</label>
+            <input id="loginTotp" class="cmd-input" type="text" name="totpCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="6-digit code">
+          </div>
+          <div class="cmd-field">
+            <label for="loginRecovery">Recovery Code (Optional)</label>
+            <input id="loginRecovery" class="cmd-input" type="text" name="recoveryCode" maxlength="16" autocomplete="off" placeholder="XXXX-XXXX">
+          </div>
+        </div>
+        <p id="loginFeedback" class="form-feedback" role="alert"></p>
+        <button id="loginSubmitBtn" class="cmd-btn-primary" type="submit">SIGN IN SECURELY</button>
+        <button id="forgotToggleBtn" class="cmd-btn-ghost" type="button">Forgot Password?</button>
+      </form>
+
+      <form id="forgotForm" class="cmd-form" hidden style="margin-top:16px;padding-top:16px;border-top:1px solid rgba(255,255,255,0.08);">
+        <div class="cmd-field">
+          <label for="forgotEmail">Registered Admin Email</label>
+          <input id="forgotEmail" class="cmd-input" type="email" name="email" required autocomplete="email" placeholder="Enter your admin email">
+        </div>
+        <p id="forgotFeedback" class="form-feedback" role="status"></p>
+        <button class="cmd-btn-primary" type="submit">SEND RECOVERY LINK</button>
+        <button id="forgotCancelBtn" class="cmd-btn-ghost" type="button">Back to Sign In</button>
+      </form>
+    </section>
+  </main>
+
+  <!-- ==================== HXSN COMMAND CENTER WORKSPACE ==================== -->
+  <div id="cmdShell" class="cmd-shell" hidden>
+    <aside id="cmdSidebar" class="cmd-sidebar" aria-label="Command Center Navigation">
+      <div class="sb-logo-wrap">
+        <img class="sb-logo" src="/images/brand-monogram-128.png" alt="HXSN Digital Technologies">
+        <span class="sb-brand-text">HXSN Command</span>
+      </div>
+
+      <nav class="sb-nav">
+        <button type="button" class="sb-item is-active" data-view="dashboard" data-tooltip="Dashboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1z"/></svg>
+          <span class="sb-label">Dashboard</span>
+        </button>
+        <button type="button" class="sb-item" data-view="enquiries" data-tooltip="Project Enquiries">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h6"/></svg>
+          <span class="sb-label">Project Enquiries</span>
+        </button>
+        <button type="button" class="sb-item" data-view="clients" data-tooltip="Clients">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span class="sb-label">Clients</span>
+        </button>
+        <button type="button" class="sb-item" data-view="analytics" data-tooltip="Website Analytics">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 3v18h18"/><path d="m7 14 4-4 4 3 5-6"/></svg>
+          <span class="sb-label">Website Analytics</span>
+        </button>
+        <button type="button" class="sb-item" data-view="email" data-tooltip="Email Center">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3 7 9 6 9-6"/></svg>
+          <span class="sb-label">Email Center</span>
+        </button>
+        <button type="button" class="sb-item" data-view="assistant" data-tooltip="AI Assistant">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 3a7 7 0 0 1 7 7v4a5 5 0 0 1-5 5h-4a5 5 0 0 1-5-5v-4a7 7 0 0 1 7-7Z"/><path d="M9 11h.01M15 11h.01M9.5 15a4 4 0 0 0 5 0"/></svg>
+          <span class="sb-label">AI Assistant</span>
+        </button>
+        <button type="button" class="sb-item" data-view="newsletter" data-tooltip="Newsletter">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/></svg>
+          <span class="sb-label">Newsletter</span>
+        </button>
+        <button type="button" class="sb-item" data-view="security" data-tooltip="Security Center">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>
+          <span class="sb-label">Security Center</span>
+        </button>
+        <button type="button" class="sb-item" data-view="activity" data-tooltip="Activity Logs">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <span class="sb-label">Activity Logs</span>
+        </button>
+      </nav>
+
+      <div class="sb-bottom">
+        <button type="button" class="sb-item" data-view="settings" data-tooltip="Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.65 0-1.25.4-1.51 1Z"/></svg>
+          <span class="sb-label">Settings</span>
+        </button>
+        <button type="button" id="sbLogoutBtn" class="sb-item" data-tooltip="Logout">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span class="sb-label">Logout</span>
+        </button>
+        <button type="button" id="sbExpandBtn" class="sb-expand-btn" aria-label="Toggle Sidebar Labels">⇄</button>
+      </div>
+    </aside>
+
+    <div class="cmd-workspace">
+      <header class="cmd-topbar">
+        <div class="tb-left">
+          <button type="button" id="mobileMenuBtn" class="mobile-menu-btn" aria-label="Open Menu">☰</button>
+          <div class="tb-search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="globalSearchInput" type="search" placeholder="Search enquiries, clients…" aria-label="Global Search">
+            <span class="tb-kbd">Ctrl + K</span>
+          </div>
+          <div class="tb-brand-meta">
+            <span class="tb-agency">HXSN DIGITAL TECHNOLOGIES</span>
+            <span id="liveClock" class="tb-clock">Loading PKT…</span>
+          </div>
+        </div>
+
+        <div class="tb-right">
+          <button type="button" id="refreshAllBtn" class="tb-icon-btn" title="Refresh Dashboard" aria-label="Refresh Dashboard">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+          </button>
+          <button type="button" id="notifBtn" class="tb-icon-btn" title="Notifications" aria-label="Notifications">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+            <span id="notifBadge" class="tb-badge" hidden>0</span>
+          </button>
+          <button type="button" id="themeToggleBtn" class="tb-icon-btn" title="Toggle Theme" aria-label="Toggle Light or Dark Theme">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          </button>
+          <button type="button" id="profileBtn" class="tb-profile" aria-label="Administrator Profile">
+            <img class="tb-avatar" src="/images/hasnain-photo-640.webp" alt="Muhammad Hasnain">
+            <span class="tb-prof-info">
+              <span class="tb-prof-name">Muhammad Hasnain</span>
+              <span class="tb-prof-role">Administrator</span>
+            </span>
+          </button>
+
+          <div id="notifDropdown" class="tb-dropdown" hidden>
+            <h4>Notifications</h4>
+            <div id="notifList"></div>
+          </div>
+
+          <div id="profileDropdown" class="tb-dropdown" style="width:220px;" hidden>
+            <button type="button" class="tb-dd-btn" data-jump="security">Security Center</button>
+            <button type="button" class="tb-dd-btn" data-jump="settings">Settings</button>
+            <a class="tb-dd-btn" style="display:block;text-decoration:none;" href="/" target="_blank" rel="noopener noreferrer">Visit Portfolio</a>
+            <button type="button" id="ddLogoutBtn" class="tb-dd-btn" style="color:#FF8E9B;">Sign Out</button>
+          </div>
+        </div>
+      </header>
+
+      <main id="viewContainer"></main>
+    </div>
+  </div>
+
+  <!-- Slide-over Details Drawer -->
+  <div id="inquiryDrawer" class="drawer-backdrop" hidden>
+    <div id="drawerBody" class="drawer-panel" role="dialog" aria-modal="true" aria-label="Enquiry Details"></div>
+  </div>
+
+  <div id="toastRack" class="toast-rack" aria-live="polite"></div>
+
+  <script defer src="/admin.js?v=20261213cmd"></script>
+</body>
+</html>

@@ -9,13 +9,84 @@ module.exports = async function adminAnalytics(req, res) {
   try {
     const auth = await authenticate(req);
     if (!auth) return res.status(401).json({ success:false, error:'Administrator authentication required.' });
-    const since = new Date(Date.now() - 30 * 86400000).toISOString();
-    const { data, error } = await auth.admin.from('analytics_events').select('event_name, path, device_category, created_at').gte('created_at', since).order('created_at', { ascending:false }).limit(5000);
+    const requestedDays = Number(req.query?.days || 30);
+    const periodDays = [7, 30, 90, 180, 365].includes(requestedDays) ? requestedDays : 30;
+    const sinceMs = Date.now() - periodDays * 86400000;
+    const since = new Date(sinceMs).toISOString();
+    const { data, error } = await auth.admin
+      .from('analytics_events')
+      .select('event_name, path, device_category, created_at')
+      .gte('created_at', since)
+      .order('created_at', { ascending: false })
+      .limit(5000);
     if (error) throw error;
-    const events = data || [];
-    const byEvent = Object.fromEntries([...new Set(events.map(e=>e.event_name))].map(name=>[name, events.filter(e=>e.event_name===name).length]));
+    const rawEvents = data || [];
+    // Exclude internal rate-limit marker rows (rl_*) from visitor/page-view analytics
+    const events = rawEvents.filter((e) => !String(e.event_name || '').startsWith('rl_'));
+    const byEvent = Object.fromEntries(
+      [...new Set(events.map((e) => e.event_name))].map((name) => [
+        name,
+        events.filter((e) => e.event_name === name).length
+      ])
+    );
     const contactStarts = byEvent.contact_start || 0;
     const contactSuccesses = byEvent.contact_success || 0;
-    return res.json({ success:true, periodDays:30, totalEvents:events.length, byEvent, pageViews:byEvent.page_view||0, contactStarts, contactSuccesses, conversionRate:contactStarts ? Number((contactSuccesses/contactStarts*100).toFixed(1)) : 0 });
+    const pageViews = byEvent.page_view || 0;
+
+    // Build real time-series buckets (monthly for 180/365d, daily for 7/30/90d)
+    const useMonthly = periodDays > 90;
+    const bucketMap = new Map();
+    const midMs = sinceMs + (Date.now() - sinceMs) / 2;
+    let firstHalf = 0;
+    let secondHalf = 0;
+    for (const ev of events) {
+      const parsedDate = ev.created_at ? new Date(ev.created_at) : null;
+      const hasValidDate = parsedDate && !Number.isNaN(parsedDate.getTime());
+      if (!hasValidDate) continue;
+      const ts = parsedDate.getTime();
+      if (ts < midMs) firstHalf += 1;
+      else secondHalf += 1;
+      const key = useMonthly
+        ? `${parsedDate.getUTCFullYear()}-${String(parsedDate.getUTCMonth() + 1).padStart(2, '0')}`
+        : parsedDate.toISOString().slice(0, 10);
+      const cur = bucketMap.get(key) || { key, views: 0, events: 0, conversions: 0 };
+      cur.events += 1;
+      if (ev.event_name === 'page_view') cur.views += 1;
+      if (ev.event_name === 'contact_success') cur.conversions += 1;
+      bucketMap.set(key, cur);
+    }
+    const series = [...bucketMap.values()].sort((a, b) => a.key.localeCompare(b.key));
+    const growthPct = firstHalf > 0 ? Number((((secondHalf - firstHalf) / firstHalf) * 100).toFixed(1)) : (secondHalf > 0 ? 100 : 0);
+
+    const pathCounts = new Map();
+    const deviceCounts = new Map();
+    for (const ev of events) {
+      if (ev.path && ev.path !== '/api/rate-limit') {
+        pathCounts.set(ev.path, (pathCounts.get(ev.path) || 0) + 1);
+      }
+      if (ev.device_category) {
+        deviceCounts.set(ev.device_category, (deviceCounts.get(ev.device_category) || 0) + 1);
+      }
+    }
+    const topPaths = [...pathCounts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6)
+      .map(([path, count]) => ({ path, count }));
+    const devices = Object.fromEntries(deviceCounts.entries());
+
+    return res.json({
+      success: true,
+      periodDays,
+      totalEvents: events.length,
+      byEvent,
+      pageViews,
+      contactStarts,
+      contactSuccesses,
+      conversionRate: contactStarts ? Number((contactSuccesses / contactStarts * 100).toFixed(1)) : 0,
+      growthPct,
+      series,
+      topPaths,
+      devices
+    });
   } catch (error) { console.error('[v0] Admin analytics failed:', error.message); return res.status(503).json({success:false,error:'Analytics report unavailable.'}); }
 };

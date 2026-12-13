@@ -117,7 +117,7 @@ app.use((req, res, next) => {
     reqPath.endsWith('.lock') ||
     reqPath.endsWith('.md') ||
     reqPath.endsWith('.sql') ||
-    ((reqPath.endsWith('.js') && reqPath !== '/script.js' && reqPath !== '/analytics-client.js') || (reqPath.endsWith('.mjs') && reqPath !== '/firebase-client.mjs'))
+    ((reqPath.endsWith('.js') && reqPath !== '/script.js' && reqPath !== '/analytics-client.js' && reqPath !== '/admin.js') || (reqPath.endsWith('.mjs') && reqPath !== '/firebase-client.mjs'))
   ) {
     if (reqPath.startsWith('/api/')) return next();
     return res.status(404).end();
@@ -148,6 +148,18 @@ app.get('/analytics-client.js', (req, res) => {
   res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
   res.sendFile(path.join(__dirname, 'analytics-client.js'));
+});
+
+app.get('/admin.css', (req, res) => {
+  res.setHeader('Content-Type', 'text/css; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=3600');
+  res.sendFile(path.join(__dirname, 'public', 'admin.css'));
+});
+
+app.get('/admin.js', (req, res) => {
+  res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=3600');
+  res.sendFile(path.join(__dirname, 'public', 'admin.js'));
 });
 
 app.get('/robots.txt', (req, res) => {
