@@ -170,6 +170,24 @@ app.get('/admin.js', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'admin.js'));
 });
 
+app.get('/hxn-admin-favicon.ico', (req, res) => {
+  res.setHeader('Content-Type', 'image/x-icon');
+  res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+  res.sendFile(path.join(__dirname, 'public', 'hxn-admin-favicon.ico'));
+});
+
+app.get('/hxn-admin-favicon-32.png', (req, res) => {
+  res.setHeader('Content-Type', 'image/png');
+  res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+  res.sendFile(path.join(__dirname, 'public', 'hxn-admin-favicon-32.png'));
+});
+
+app.get('/hxn-admin-apple-touch.png', (req, res) => {
+  res.setHeader('Content-Type', 'image/png');
+  res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+  res.sendFile(path.join(__dirname, 'public', 'hxn-admin-apple-touch.png'));
+});
+
 app.get('/robots.txt', (req, res) => {
   res.setHeader('Content-Type', 'text/plain; charset=utf-8');
   res.sendFile(path.join(__dirname, 'robots.txt'));
