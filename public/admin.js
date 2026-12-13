@@ -174,7 +174,7 @@
       const val = d.views || d.events || 0;
       const x = series.length === 1 ? padL + innerW / 2 : padL + (idx / (series.length - 1)) * innerW;
       const y = padT + innerH - (val / maxVal) * innerH;
-      return { x, y, val, label: d.key, events: d.events, conversions: d.conversions };
+      return { x, y, val, label: String(d.key || d.date || ''), events: d.events, conversions: d.conversions };
     });
 
     const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');

@@ -327,7 +327,7 @@ a { color: inherit; }
 .tb-profile {
   display: flex; align-items: center; gap: 10px; padding: 4px 12px 4px 5px;
   background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 999px;
-  cursor: pointer; transition: border-color var(--transition);
+  color: var(--text-primary); cursor: pointer; transition: border-color var(--transition);
 }
 .tb-profile:hover { border-color: var(--border-warm); }
 .tb-avatar { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 1.5px solid var(--accent-orange); }
@@ -626,6 +626,7 @@ a { color: inherit; }
 }
 @media (max-width: 520px) {
   .tb-left { min-width: 0; gap: 10px; flex-wrap: wrap; }
+  .tb-search { flex: 1 1 180px; min-width: 150px; }
   .tb-brand-meta { width: 100%; }
   .card-glass { padding: 16px; border-radius: 18px; }
 }
