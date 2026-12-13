@@ -515,6 +515,33 @@ async function run() {
     assert.strictEqual(failoverRes.provider, 'smtp');
     assert.deepStrictEqual(sentToAddresses, ['muhammadhasnayn007@gmail.com', 'hxsndigitaltech678@gmail.com']);
     console.log('✓ [PASS] Owner notification fails over to hxsndigitaltech678@gmail.com when primary fails');
+
+    // 12. Ambiguous Resend timeout must NOT trigger backup failover and must send Idempotency-Key header
+    sentToAddresses.length = 0;
+    let capturedIdempotencyKey = '';
+    global.fetch = async (_url, opts) => {
+      capturedIdempotencyKey = opts?.headers?.['Idempotency-Key'] || '';
+      const err = new Error('The operation timed out');
+      err.name = 'TimeoutError';
+      throw err;
+    };
+    let timeoutRejected = false;
+    try {
+      await freshMailer.sendContactFormEmail({
+        referenceId: 'INQ-TIMEOUT',
+        name: 'Timeout Test',
+        email: 'client@example.com',
+        subject: 'Timeout Check',
+        service: 'Web Development',
+        message: 'Ambiguous timeout must not trigger backup failover.'
+      });
+    } catch (e) {
+      timeoutRejected = /timed out/i.test(e.message);
+    }
+    assert.strictEqual(timeoutRejected, true, 'Ambiguous timeout must reject primary without backup failover');
+    assert.strictEqual(sentToAddresses.length, 0, 'Ambiguous timeout must not trigger SMTP/backup duplicate');
+    assert.strictEqual(capturedIdempotencyKey, 'inquiry-INQ-TIMEOUT-owner', 'Resend fetch must include Idempotency-Key');
+    console.log('✓ [PASS] Ambiguous timeout skips backup failover and sends Idempotency-Key');
   } finally {
     nodemailer.createTransport = origCreateTransport;
     global.fetch = origFetch;

@@ -784,7 +784,7 @@ document.addEventListener('DOMContentLoaded',()=>{
       const isConfirmed = deliveryStatus === 'delivered';
       renderDeliveryNotice({
         status: 'success',
-        title: isConfirmed ? 'Email delivered successfully.' : 'Enquiry saved & email accepted for delivery.',
+        title: isConfirmed ? 'Delivery confirmed.' : 'Enquiry submitted successfully.',
         message: isConfirmed
           ? `Thank you, ${payload.name}. Your enquiry was saved and mailbox delivery was confirmed. Expect a response at ${payload.email} within 24 hours.`
           : `Thank you, ${payload.name}. Your enquiry was saved securely and accepted by our mail provider for delivery. Expect a response at ${payload.email} shortly.`,
@@ -792,7 +792,7 @@ document.addEventListener('DOMContentLoaded',()=>{
         canRetry: false
       });
 
-      if (note) note.textContent = isConfirmed ? 'Message delivered! Expect a prompt reply soon.' : 'Enquiry saved & email accepted for delivery!';
+      if (note) note.textContent = isConfirmed ? 'Delivery confirmed! Expect a prompt reply soon.' : 'Enquiry submitted successfully — accepted by mail provider!';
       if (submitBtnText) submitBtnText.textContent = 'EMAIL SENT ✓';
 
       contactForm.reset();
@@ -837,11 +837,11 @@ document.addEventListener('DOMContentLoaded',()=>{
 
       if (deliveryStatus === 'pending' || apiRes.status === 202) {
         const pendingMsg = inquirySaved
-          ? 'Your enquiry data is saved securely, and email delivery is pending. Click Retry Email shortly or use Send Direct Email.'
-          : 'Email delivery is still in progress. Please wait a moment and click Retry Email or use Send Direct Email.';
+          ? 'Your enquiry data is saved securely and email delivery is processing. Click Retry Email shortly or use Send Direct Email.'
+          : 'Email delivery is still processing. Please wait a moment and click Retry Email or use Send Direct Email.';
         renderDeliveryNotice({
           status: 'pending',
-          title: 'Email delivery is pending.',
+          title: 'Processing...',
           message: pendingMsg,
           referenceId,
           canRetry: true,
