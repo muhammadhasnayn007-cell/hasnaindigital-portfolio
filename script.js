@@ -2108,5 +2108,21 @@ document.addEventListener('DOMContentLoaded',()=>{
     if (document.readyState === 'complete') scheduleScenes();
     else window.addEventListener('load', scheduleScenes, { once: true });
   }
+
+  // Sync live availability indicator with Command Center owner settings
+  fetch('/api/availability')
+    .then((r) => (r.ok ? r.json() : null))
+    .then((data) => {
+      if (!data?.label) return;
+      const topAv = document.getElementById('topAvailability');
+      if (topAv) topAv.textContent = String(data.label).toUpperCase();
+      document.querySelectorAll('.availability-badge').forEach((badge) => {
+        const dot = badge.querySelector('.pulse-dot');
+        badge.textContent = '';
+        if (dot) badge.appendChild(dot);
+        badge.append(` ${String(data.label).toUpperCase()}`);
+      });
+    })
+    .catch(() => {});
 });
 

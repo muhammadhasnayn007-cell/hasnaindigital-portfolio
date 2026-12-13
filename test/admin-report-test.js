@@ -171,6 +171,22 @@ async function main() {
   assert.equal(res.statusCode, 200);
   assert.equal(res.body.conversionRate, 40);
 
+  const crm = require('../lib/api/admin-crm');
+  const clientsRes = createResponse();
+  await crm.handleClients({ method: 'GET', headers: {}, query: {}, body: {} }, clientsRes);
+  assert.equal(clientsRes.statusCode, 200);
+  assert.deepEqual(clientsRes.body.clients, []);
+
+  const projectsRes = createResponse();
+  await crm.handleProjects({ method: 'GET', headers: {}, query: {}, body: {} }, projectsRes);
+  assert.equal(projectsRes.statusCode, 200);
+  assert.deepEqual(projectsRes.body.projects, []);
+
+  const availRes = createResponse();
+  await crm.handlePublicAvailability({ method: 'GET', headers: {} }, availRes);
+  assert.equal(availRes.statusCode, 200);
+  assert.equal(availRes.body.availabilityStatus, 'available');
+
   process.stdout.write('Admin report authorization, separation, caps, provider acceptance, and analytics conversion tests passed.\n');
 }
 

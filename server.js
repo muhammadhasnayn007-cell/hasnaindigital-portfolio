@@ -28,6 +28,14 @@ const contactRetryHandler = require('./lib/api/contact-retry');
 const resendWebhookHandler = require('./lib/api/resend-webhook');
 const healthHandler = require('./lib/api/health');
 const adminSecurityHandler = require('./lib/api/admin-security');
+const {
+  handleClients: adminClientsHandler,
+  handleProjects: adminProjectsHandler,
+  handleSchedules: adminSchedulesHandler,
+  handleSettings: adminSettingsHandler,
+  handlePublicAvailability: publicAvailabilityHandler,
+  handleAdminEmailRetry: adminEmailRetryHandler
+} = require('./lib/api/admin-crm');
 const analyticsHandler = require('./api/analytics');
 const adminAuthHandler = require('./api/admin-auth');
 const adminInquiriesHandler = require('./api/admin-inquiries');
@@ -233,6 +241,12 @@ app.get('/api/newsletter/unsubscribe', newsletterUnsubscribeHandler);
 app.get('/api/admin-newsletter', adminNewsletterHandler);
 app.post('/api/admin-chat', adminChatHandler);
 app.get('/api/admin-security', adminSecurityHandler);
+app.all('/api/admin-clients', adminClientsHandler);
+app.all('/api/admin-projects', adminProjectsHandler);
+app.all('/api/admin-schedules', adminSchedulesHandler);
+app.all('/api/admin-settings', adminSettingsHandler);
+app.post('/api/admin-email-retry', adminEmailRetryHandler);
+app.get('/api/availability', publicAvailabilityHandler);
 app.get('/api/health', healthHandler);
 
 // Firebase Client Configuration Endpoint

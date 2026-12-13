@@ -12,7 +12,14 @@
     barMonths: 6,
     stackFilter: 'new',
     inquiries: [],
+    clients: [],
+    projects: [],
+    schedules: [],
+    settings: null,
+    projectStatusFilter: '',
     analytics: null,
+    analyticsFrom: '',
+    analyticsTo: '',
     security: null,
     subscribers: [],
     enqPage: 1,
@@ -20,6 +27,7 @@
     enqSearch: '',
     enqStatus: '',
     selectedInquiry: null,
+    pollTimer: null,
     theme: localStorage.getItem('hxsn_cmd_theme') || 'dark'
   };
 
@@ -98,6 +106,11 @@
     $('#loginStage').hidden = true;
     $('#cmdShell').hidden = false;
     loadAllData();
+    if (!state.pollTimer) {
+      state.pollTimer = setInterval(() => {
+        if (state.token && document.visibilityState === 'visible') loadAllData();
+      }, 30000);
+    }
   }
 
   function showLogin(msg = '') {
@@ -105,6 +118,7 @@
     sessionStorage.removeItem('hxsn_admin_mfa');
     state.token = '';
     state.mfaToken = '';
+    if (state.pollTimer) { clearInterval(state.pollTimer); state.pollTimer = null; }
     $('#cmdShell').hidden = true;
     $('#loginStage').hidden = false;
     if (msg) $('#loginFeedback').textContent = msg;
@@ -123,7 +137,17 @@
   /* ==================== DATA LOADING ==================== */
   async function loadAllData() {
     try {
-      await Promise.all([loadAnalytics(state.analyticsDays), loadInquiries(), loadSecurity(), loadSubscribers()]);
+      await Promise.all([
+        loadAnalytics(state.analyticsDays),
+        loadInquiries(),
+        loadClients(),
+        loadProjects(),
+        loadSchedules(),
+        loadSettings(),
+        loadSecurity(),
+        loadSubscribers()
+      ]);
+      syncProfileChrome();
       renderCurrentView();
       renderNotifications();
     } catch (err) {
@@ -131,15 +155,61 @@
     }
   }
 
-  async function loadAnalytics(days = 30) {
+  async function loadAnalytics(days = 30, from = state.analyticsFrom, to = state.analyticsTo) {
     state.analyticsDays = days;
-    const { res, data } = await apiJson(`/api/admin-analytics?days=${encodeURIComponent(days)}`);
+    state.analyticsFrom = from || '';
+    state.analyticsTo = to || '';
+    const qs = new URLSearchParams({ days: String(days) });
+    if (state.analyticsFrom && state.analyticsTo) {
+      qs.set('from', state.analyticsFrom);
+      qs.set('to', state.analyticsTo);
+    }
+    const { res, data } = await apiJson(`/api/admin-analytics?${qs.toString()}`);
     if (res.ok && data.success) state.analytics = data;
   }
 
   async function loadInquiries() {
     const { res, data } = await apiJson('/api/admin-inquiries');
     if (res.ok && data.success) state.inquiries = data.inquiries || [];
+  }
+
+  async function loadClients() {
+    try {
+      const { res, data } = await apiJson('/api/admin-clients');
+      if (res.ok && data.success) state.clients = data.clients || [];
+    } catch {}
+  }
+
+  async function loadProjects() {
+    try {
+      const { res, data } = await apiJson('/api/admin-projects');
+      if (res.ok && data.success) state.projects = data.projects || [];
+    } catch {}
+  }
+
+  async function loadSchedules() {
+    try {
+      const { res, data } = await apiJson('/api/admin-schedules');
+      if (res.ok && data.success) state.schedules = data.schedules || [];
+    } catch {}
+  }
+
+  async function loadSettings() {
+    try {
+      const { res, data } = await apiJson('/api/admin-settings');
+      if (res.ok && data.success) state.settings = data.settings || null;
+    } catch {}
+  }
+
+  function syncProfileChrome() {
+    const s = state.settings;
+    if (!s) return;
+    const nameEl = $('.tb-prof-name');
+    const roleEl = $('.tb-prof-role');
+    const avEl = $('.tb-avatar');
+    if (nameEl) nameEl.textContent = s.display_name || 'Muhammad Hasnain';
+    if (roleEl) roleEl.textContent = s.brand_name || 'HXSN Digital Technologies';
+    if (avEl && s.avatar_url) avEl.src = s.avatar_url;
   }
 
   async function loadSecurity() {
@@ -316,9 +386,25 @@
     const activeCount = state.inquiries.filter((i) => ['contacted', 'qualified'].includes(i.status)).length;
     const followUpCount = state.inquiries.filter((i) => Boolean(i.follow_up_at) || i.status === 'contacted').length;
 
-    const completedCount = state.inquiries.filter((i) => i.status === 'converted').length;
-    const inReviewCount = state.inquiries.filter((i) => ['contacted', 'qualified'].includes(i.status)).length;
-    const activeProjectsCount = newCount + inReviewCount;
+    const completedCount = state.projects.filter((p) => p.status === 'completed').length;
+    const inReviewCount = state.projects.filter((p) => p.status === 'in_review').length;
+    const activeProjectsCount = state.projects.filter((p) => ['pending', 'in_progress', 'on_hold'].includes(p.status)).length;
+    const owner = state.settings || {
+      display_name: 'Muhammad Hasnain',
+      brand_name: 'HXSN Digital Technologies',
+      title: 'Digital Marketer & Web Developer',
+      availability_status: 'available'
+    };
+    const availLabels = {
+      available: 'Available',
+      limited: 'Limited',
+      booked: 'Booked',
+      unavailable: 'Unavailable'
+    };
+    const availPillText = availLabels[owner.availability_status] || 'Available';
+    const growthLabel = a.growthPct === null || a.growthPct === undefined
+      ? 'No prior data'
+      : `${a.growthPct >= 0 ? '↑' : '↓'} ${Math.abs(a.growthPct)}%`;
     const svcCounts = new Map();
     for (const i of state.inquiries) {
       const s = i.project_type || 'General';
@@ -348,7 +434,7 @@
                 <h2 class="card-title">Website visitors</h2>
                 <div class="hero-metric-row">
                   <span class="hero-metric">${Number(a.pageViews || 0).toLocaleString()}</span>
-                  <span class="mint-pill">${a.growthPct >= 0 ? '↑' : '↓'} ${Math.abs(a.growthPct || 0)}%</span>
+                  <span class="mint-pill">${growthLabel}</span>
                 </div>
               </div>
               <div class="filter-pills" id="analyticsFilters">
@@ -357,7 +443,8 @@
                   { d: 180, l: '6 Months' },
                   { d: 90, l: '3 Months' },
                   { d: 30, l: '1 Month' },
-                  { d: 7, l: '7 Days' }
+                  { d: 7, l: '7 Days' },
+                  { d: 1, l: 'Today' }
                 ]
                   .map((f) => `<button type="button" class="filter-pill ${state.analyticsDays === f.d ? 'is-active' : ''}" data-days="${f.d}">${f.l}</button>`)
                   .join('')}
@@ -380,14 +467,14 @@
               <div class="promo-orb-2"></div>
               <div class="promo-top">
                 <div class="promo-monogram">
-                  <img src="/images/brand-monogram-128.png" alt="HXSN">
-                  <span>HXSN Digital Technologies</span>
+                  <img src="/images/hxn-admin-logo-128.png" alt="HXN">
+                  <span>${escapeHtml(owner.brand_name || 'HXSN Digital Technologies')}</span>
                 </div>
-                <span class="promo-status">● Available</span>
+                <span class="promo-status">● ${escapeHtml(availPillText)}</span>
               </div>
               <div class="promo-copy">
-                <h3>HXSN Digital Technologies</h3>
-                <p>Muhammad Hasnain<br>Digital Marketer &amp; Web Developer</p>
+                <h3>${escapeHtml(owner.brand_name || 'HXSN Digital Technologies')}</h3>
+                <p>${escapeHtml(owner.display_name || 'Muhammad Hasnain')}<br>${escapeHtml(owner.title || 'Digital Marketer & Web Developer')}</p>
               </div>
               <div class="promo-stats">
                 ${
@@ -430,12 +517,12 @@
           </div>
 
           <div class="card-stack">
-            <div class="stack-layer-2"><span>Completed</span><span>${completedCount}</span></div>
-            <div class="stack-layer-1"><span>In review</span><span>${inReviewCount}</span></div>
-            <div class="stack-front" id="rpStackCard" role="button" tabindex="0" title="Open latest enquiry">
+            <div class="stack-layer-2" id="rpLayerCompleted" role="button" tabindex="0" style="pointer-events:auto;cursor:pointer;" title="View Completed Projects"><span>Completed</span><span>${completedCount}</span></div>
+            <div class="stack-layer-1" id="rpLayerReview" role="button" tabindex="0" style="pointer-events:auto;cursor:pointer;" title="View In-Review Projects"><span>In review</span><span>${inReviewCount}</span></div>
+            <div class="stack-front" id="rpStackCard" role="button" tabindex="0" title="View Active Projects">
               <div class="stack-card-brand">
                 <span class="stack-hxsn-word">HXSN</span>
-                <img src="/images/brand-monogram-128.png" alt="HX" style="width:24px;height:24px;border-radius:50%;">
+                <img src="/images/hxn-admin-logo-128.png" alt="HXN" style="width:26px;height:26px;border-radius:50%;">
               </div>
               <div class="stack-chip-row"><span class="stack-chip" aria-hidden="true"></span></div>
               <div class="stack-front-top">
@@ -443,13 +530,12 @@
                   <p class="stack-client">Active projects</p>
                   <div class="stack-budget">${activeProjectsCount}</div>
                 </div>
-                <span class="stack-avail-pill">Available</span>
+                <span class="stack-avail-pill">${escapeHtml(availPillText)}</span>
               </div>
-              ${
-                featured
-                  ? `<div class="stack-meta"><span>${escapeHtml(featured.full_name)} · ${escapeHtml(featured.budget || 'TBD')}</span><span>${escapeHtml(featured.reference_id || '')}</span></div>`
-                  : `<div class="stack-meta"><span>No active queue</span><span>Ready</span></div>`
-              }
+              <div class="stack-meta">
+                <span>${state.clients.length} Clients · ${totalInq} Enquiries</span>
+                <span>${activeProjectsCount > 0 ? 'In Progress' : 'Ready'}</span>
+              </div>
             </div>
           </div>
 
@@ -516,10 +602,12 @@
       });
     });
 
-    $('#rpViewDetailBtn')?.addEventListener('click', () => (featured ? openInquiryDrawer(featured.id) : toast('No enquiries to schedule yet.')));
-    $('#rpStackCard')?.addEventListener('click', () => (featured ? openInquiryDrawer(featured.id) : switchView('enquiries')));
+    $('#rpViewDetailBtn')?.addEventListener('click', () => switchView('schedule'));
+    $('#rpStackCard')?.addEventListener('click', () => { state.projectStatusFilter = 'in_progress'; switchView('projects'); });
+    $('#rpLayerReview')?.addEventListener('click', () => { state.projectStatusFilter = 'in_review'; switchView('projects'); });
+    $('#rpLayerCompleted')?.addEventListener('click', () => { state.projectStatusFilter = 'completed'; switchView('projects'); });
     $('#rpInboxBtn')?.addEventListener('click', () => switchView('enquiries'));
-    $('#rpViewAllBtn')?.addEventListener('click', () => switchView('enquiries'));
+    $('#rpViewAllBtn')?.addEventListener('click', () => { state.projectStatusFilter = ''; switchView('projects'); });
     $('#rpMsgAllBtn')?.addEventListener('click', () => switchView('enquiries'));
     $$('[data-open-id]').forEach((el) => el.addEventListener('click', () => openInquiryDrawer(el.dataset.openId)));
   }
@@ -549,7 +637,7 @@
             <input id="enqSearchInput" class="toolbar-input" type="search" value="${escapeHtml(state.enqSearch)}" placeholder="Search client, email, reference, service…">
             <select id="enqStatusFilter" class="toolbar-select">
               <option value="">All Statuses</option>
-              ${['new', 'contacted', 'qualified', 'converted', 'archived'].map((s) => `<option value="${s}" ${state.enqStatus === s ? 'selected' : ''}>${s}</option>`).join('')}
+              ${['new', 'viewed', 'contacted', 'in_discussion', 'qualified', 'converted', 'closed', 'archived', 'spam'].map((s) => `<option value="${s}" ${state.enqStatus === s ? 'selected' : ''}>${s}</option>`).join('')}
             </select>
           </div>
         </div>
@@ -605,61 +693,243 @@
     $$('[data-drawer]').forEach((b) => b.addEventListener('click', () => openInquiryDrawer(b.dataset.drawer)));
   }
 
-  /* ==================== CLIENTS VIEW ==================== */
+  /* ==================== CLIENTS VIEW (CONFIRMED CLIENTS) ==================== */
   function renderClientsView() {
-    const byEmail = new Map();
-    const svcCounts = new Map();
-    for (const i of state.inquiries) {
-      const key = String(i.email || '').toLowerCase();
-      if (!key) continue;
-      const cur = byEmail.get(key) || {
-        name: i.full_name,
-        email: i.email,
-        company: i.company || '—',
-        phone: i.phone || '',
-        count: 0,
-        latestService: i.project_type || 'General',
-        latestAt: i.created_at,
-        latestId: i.id
-      };
-      cur.count += 1;
-      byEmail.set(key, cur);
-    }
-    const clients = [...byEmail.values()];
+    const clients = state.clients || [];
     $('#viewContainer').innerHTML = `
-      <section class="card-glass view-panel">
-        <div class="toolbar-row">
-          <div><h2 style="margin:0;font-size:20px;">Client Directory</h2><small style="color:var(--text-secondary)">${clients.length} unique contacts from Supabase enquiries</small></div>
-        </div>
-        <div class="data-table-wrap">
-          <table class="data-table">
-            <thead><tr><th>Client</th><th>Company</th><th>Enquiries</th><th>Latest Service</th><th>Contact</th></tr></thead>
-            <tbody>
-              ${
-                clients.length
-                  ? clients
-                      .map((c) => {
+      <div class="view-panel">
+        <section class="card-glass">
+          <div class="toolbar-row">
+            <div><h2 style="margin:0;font-size:20px;">Confirmed Clients</h2><small style="color:var(--text-secondary)">${clients.length} confirmed client records in Supabase</small></div>
+            <button type="button" id="toggleAddClientBtn" class="btn-sm is-orange">+ Add Client</button>
+          </div>
+          <form id="addClientForm" class="cmd-grid-2" style="margin:12px 0;" hidden>
+            <input class="toolbar-input" name="full_name" required placeholder="Full Name">
+            <input class="toolbar-input" name="email" type="email" required placeholder="Email Address">
+            <input class="toolbar-input" name="phone" placeholder="Phone / WhatsApp">
+            <input class="toolbar-input" name="company" placeholder="Company">
+            <input class="toolbar-input" name="country" placeholder="Country">
+            <input class="toolbar-input" name="service" placeholder="Primary Service (e.g. Web Development)">
+            <button type="submit" class="btn-sm is-orange" style="grid-column:1/-1;padding:10px 14px;">Save Confirmed Client</button>
+          </form>
+          <div class="data-table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Client</th><th>Company &amp; Country</th><th>Services</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody>
+                ${
+                  clients.length
+                    ? clients.map((c) => {
                         const wa = normalizeWaUrl(c.phone);
                         return `<tr>
-                          <td><strong>${escapeHtml(c.name)}</strong><br><small style="color:var(--text-secondary)">${escapeHtml(c.email)}</small></td>
-                          <td>${escapeHtml(c.company)}</td>
-                          <td><span class="mint-pill">${c.count}</span></td>
-                          <td>${escapeHtml(c.latestService)}</td>
+                          <td><strong>${escapeHtml(c.full_name)}</strong><br><small style="color:var(--text-secondary)">${escapeHtml(c.client_code)} · ${escapeHtml(c.email)}</small></td>
+                          <td>${escapeHtml(c.company || '—')}<br><small style="color:var(--text-muted)">${escapeHtml(c.country || '—')}</small></td>
+                          <td>${escapeHtml((c.associated_services || []).join(', ') || 'General')}</td>
+                          <td>${statusBadge(c.status)}</td>
                           <td style="white-space:nowrap;">
                             <a class="btn-sm is-orange" href="mailto:${encodeURIComponent(c.email)}">Email</a>
                             ${wa ? `<a class="btn-sm" href="${wa}" target="_blank" rel="noopener noreferrer">WhatsApp</a>` : ''}
-                            <button type="button" class="btn-sm" data-drawer="${escapeHtml(c.latestId)}">Latest</button>
+                            <button type="button" class="btn-sm" data-archive-client="${escapeHtml(c.id)}" data-next-status="${c.status === 'archived' ? 'active' : 'archived'}">${c.status === 'archived' ? 'Restore' : 'Archive'}</button>
                           </td>
                         </tr>`;
-                      })
-                      .join('')
-                  : '<tr><td colspan="5"><div class="empty-box">No client records available yet.</div></td></tr>'
-              }
-            </tbody>
-          </table>
+                      }).join('')
+                    : '<tr><td colspan="5"><div class="empty-box">No confirmed clients yet. Add a client manually or convert a genuine enquiry.</div></td></tr>'
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>`;
+
+    $('#toggleAddClientBtn')?.addEventListener('click', () => {
+      const f = $('#addClientForm');
+      if (f) f.hidden = !f.hidden;
+    });
+    $('#addClientForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = Object.fromEntries(new FormData(e.target));
+      const { res, data } = await apiJson('/api/admin-clients', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      if (!res.ok) { toast(data.error || 'Could not add client.'); return; }
+      toast(`Client ${data.client.client_code} saved.`);
+      await loadClients();
+      renderClientsView();
+    });
+    $$('[data-archive-client]').forEach((btn) =>
+      btn.addEventListener('click', async () => {
+        const { res } = await apiJson('/api/admin-clients', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: btn.dataset.archiveClient, status: btn.dataset.nextStatus })
+        });
+        if (res.ok) { toast('Client status updated.'); await loadClients(); renderClientsView(); }
+      })
+    );
+  }
+
+  /* ==================== PROJECTS MANAGEMENT VIEW ==================== */
+  function renderProjectsView() {
+    const projects = (state.projects || []).filter((p) => !state.projectStatusFilter || p.status === state.projectStatusFilter);
+    const todayIso = new Date().toISOString().slice(0, 10);
+    $('#viewContainer').innerHTML = `
+      <div class="view-panel">
+        <section class="card-glass">
+          <div class="toolbar-row">
+            <div><h2 style="margin:0;font-size:20px;">Projects</h2><small style="color:var(--text-secondary)">${projects.length} project records</small></div>
+            <div class="toolbar-group">
+              <select id="projFilterSel" class="toolbar-select">
+                <option value="">All Statuses</option>
+                ${['pending', 'in_progress', 'in_review', 'on_hold', 'completed', 'cancelled', 'archived'].map((s) => `<option value="${s}" ${state.projectStatusFilter === s ? 'selected' : ''}>${s}</option>`).join('')}
+              </select>
+              <button type="button" id="toggleAddProjBtn" class="btn-sm is-orange">+ New Project</button>
+            </div>
+          </div>
+          <form id="addProjForm" class="cmd-grid-2" style="margin:12px 0;" hidden>
+            <input class="toolbar-input" name="name" required placeholder="Project Name">
+            <select class="toolbar-select" name="client_id">
+              <option value="">No Client Linked</option>
+              ${(state.clients || []).map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.full_name)} (${escapeHtml(c.client_code)})</option>`).join('')}
+            </select>
+            <input class="toolbar-input" name="service_category" placeholder="Service Category (e.g. Web Development)" value="Web Development">
+            <input class="toolbar-input" name="agreed_budget" type="number" step="0.01" placeholder="Agreed Budget (USD)">
+            <input class="toolbar-input" name="deadline" type="date" aria-label="Deadline">
+            <select class="toolbar-select" name="priority">
+              ${['low', 'medium', 'high', 'urgent'].map((pr) => `<option value="${pr}" ${pr === 'medium' ? 'selected' : ''}>Priority: ${pr}</option>`).join('')}
+            </select>
+            <button type="submit" class="btn-sm is-orange" style="grid-column:1/-1;padding:10px 14px;">Create Project</button>
+          </form>
+          <div class="data-table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Project</th><th>Client</th><th>Deadline</th><th>Progress</th><th>Status</th></tr></thead>
+              <tbody>
+                ${
+                  projects.length
+                    ? projects.map((p) => {
+                        const overdue = p.deadline && p.deadline < todayIso && !['completed', 'cancelled', 'archived'].includes(p.status);
+                        return `<tr>
+                          <td><strong>${escapeHtml(p.name)}</strong><br><small style="color:var(--text-secondary)">${escapeHtml(p.project_code)} · ${escapeHtml(p.service_category)}</small></td>
+                          <td>${escapeHtml(p.clients?.full_name || 'Unassigned')}</td>
+                          <td>${escapeHtml(p.deadline || '—')} ${overdue ? '<span class="danger-pill">Overdue</span>' : ''}</td>
+                          <td>${Number(p.progress || 0)}%</td>
+                          <td>
+                            <select class="toolbar-select" data-proj-status="${escapeHtml(p.id)}">
+                              ${['pending', 'in_progress', 'in_review', 'on_hold', 'completed', 'cancelled', 'archived'].map((s) => `<option value="${s}" ${s === p.status ? 'selected' : ''}>${s}</option>`).join('')}
+                            </select>
+                          </td>
+                        </tr>`;
+                      }).join('')
+                    : '<tr><td colspan="5"><div class="empty-box">No projects yet. Create a project or convert an enquiry.</div></td></tr>'
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>`;
+
+    $('#projFilterSel')?.addEventListener('change', (e) => { state.projectStatusFilter = e.target.value; renderProjectsView(); });
+    $('#toggleAddProjBtn')?.addEventListener('click', () => { const f = $('#addProjForm'); if (f) f.hidden = !f.hidden; });
+    $('#addProjForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = Object.fromEntries(new FormData(e.target));
+      const { res, data } = await apiJson('/api/admin-projects', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      if (!res.ok) { toast(data.error || 'Could not create project.'); return; }
+      toast(`Project ${data.project.project_code} created.`);
+      await loadProjects();
+      renderProjectsView();
+    });
+    $$('[data-proj-status]').forEach((sel) =>
+      sel.addEventListener('change', async () => {
+        const { res } = await apiJson('/api/admin-projects', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: sel.dataset.projStatus, status: sel.value })
+        });
+        if (res.ok) { toast('Project status updated.'); await loadProjects(); renderProjectsView(); }
+      })
+    );
+  }
+
+  /* ==================== SERVICES PERFORMANCE VIEW ==================== */
+  function renderServicesView() {
+    const services = ['Web Development', 'SEO Services', 'Digital Marketing', 'UI/UX Design', 'Python Automation', 'AI Assistant'];
+    const rows = services.map((svc) => {
+      const inqCount = state.inquiries.filter((i) => String(i.project_type || '').toLowerCase().includes(svc.split(' ')[0].toLowerCase())).length;
+      const projCount = state.projects.filter((p) => String(p.service_category || '').toLowerCase().includes(svc.split(' ')[0].toLowerCase())).length;
+      return { svc, inqCount, projCount };
+    });
+    $('#viewContainer').innerHTML = `
+      <section class="card-glass view-panel">
+        <h2 style="margin:0 0 14px;font-size:20px;">Services Performance</h2>
+        <div class="kpi-strip">
+          ${rows.map((r) => `<div class="kpi-box"><small>${escapeHtml(r.svc)}</small><strong>${r.inqCount} Enquiries</strong><small>${r.projCount} Active Projects</small></div>`).join('')}
         </div>
       </section>`;
-    $$('[data-drawer]').forEach((b) => b.addEventListener('click', () => openInquiryDrawer(b.dataset.drawer)));
+  }
+
+  /* ==================== CALENDAR / SCHEDULE VIEW ==================== */
+  function renderScheduleView() {
+    const items = state.schedules || [];
+    $('#viewContainer').innerHTML = `
+      <section class="card-glass view-panel">
+        <div class="toolbar-row">
+          <div><h2 style="margin:0;font-size:20px;">Calendar &amp; Schedule</h2><small style="color:var(--text-secondary)">${items.length} scheduled items</small></div>
+          <button type="button" id="toggleAddSchedBtn" class="btn-sm is-orange">+ Schedule Meeting</button>
+        </div>
+        <form id="addSchedForm" class="cmd-grid-2" style="margin:12px 0;" hidden>
+          <input class="toolbar-input" name="title" required placeholder="Meeting / Follow-up Title">
+          <select class="toolbar-select" name="event_type">
+            <option value="meeting">Meeting</option>
+            <option value="follow_up">Follow-up</option>
+            <option value="deadline">Deadline</option>
+            <option value="reminder">Reminder</option>
+          </select>
+          <input class="toolbar-input" name="scheduled_at" type="datetime-local" required>
+          <input class="toolbar-input" name="notes" placeholder="Notes">
+          <button type="submit" class="btn-sm is-orange" style="grid-column:1/-1;padding:10px 14px;">Save Schedule Item</button>
+        </form>
+        <div class="msg-list">
+          ${
+            items.length
+              ? items.map((s) => `<div class="msg-row" style="cursor:default;">
+                  <div><div class="msg-name">${escapeHtml(s.title)}</div><div class="msg-sub">${escapeHtml(s.event_type)} · ${escapeHtml(formatPkt(s.scheduled_at))}</div></div>
+                  <div style="display:flex;gap:8px;align-items:center;">${statusBadge(s.status)}
+                    ${s.status === 'scheduled' ? `<button type="button" class="btn-sm" data-done-sched="${escapeHtml(s.id)}">Done</button>` : ''}
+                  </div>
+                </div>`).join('')
+              : '<div class="empty-box">No meetings scheduled.</div>'
+          }
+        </div>
+      </section>`;
+    $('#toggleAddSchedBtn')?.addEventListener('click', () => { const f = $('#addSchedForm'); if (f) f.hidden = !f.hidden; });
+    $('#addSchedForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = Object.fromEntries(new FormData(e.target));
+      const { res, data } = await apiJson('/api/admin-schedules', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      if (!res.ok) { toast(data.error || 'Could not save schedule.'); return; }
+      toast('Meeting scheduled.');
+      await loadSchedules();
+      renderScheduleView();
+    });
+    $$('[data-done-sched]').forEach((btn) =>
+      btn.addEventListener('click', async () => {
+        const { res } = await apiJson('/api/admin-schedules', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: btn.dataset.doneSched, status: 'completed' })
+        });
+        if (res.ok) { toast('Marked completed.'); await loadSchedules(); renderScheduleView(); }
+      })
+    );
   }
 
   /* ==================== WEBSITE ANALYTICS FULL VIEW ==================== */
@@ -677,9 +947,14 @@
           <div class="card-head">
             <h2 style="margin:0;font-size:18px;">Traffic &amp; Event Trend</h2>
             <div class="filter-pills" id="fullAnalyticsFilters">
-              ${[365, 180, 90, 30, 7].map((d) => `<button type="button" class="filter-pill ${state.analyticsDays === d ? 'is-active' : ''}" data-days="${d}">${d === 365 ? '1Y' : `${d}D`}</button>`).join('')}
+              ${[365, 180, 90, 30, 7, 1].map((d) => `<button type="button" class="filter-pill ${state.analyticsDays === d && !state.analyticsFrom ? 'is-active' : ''}" data-days="${d}">${d === 365 ? '1Y' : d === 1 ? 'Today' : `${d}D`}</button>`).join('')}
             </div>
           </div>
+          <form id="customRangeForm" class="toolbar-group" style="margin-bottom:12px;">
+            <input class="toolbar-input" type="date" name="from" value="${escapeHtml(state.analyticsFrom)}" aria-label="From date">
+            <input class="toolbar-input" type="date" name="to" value="${escapeHtml(state.analyticsTo)}" aria-label="To date">
+            <button type="submit" class="btn-sm is-orange">Apply Range</button>
+          </form>
           <div id="fullAreaBox" class="chart-box"></div>
         </section>
         <section class="card-glass">
@@ -694,10 +969,16 @@
     renderAreaChart($('#fullAreaBox'), a.series);
     $$('#fullAnalyticsFilters button').forEach((btn) =>
       btn.addEventListener('click', async () => {
-        await loadAnalytics(Number(btn.dataset.days));
+        await loadAnalytics(Number(btn.dataset.days), '', '');
         renderAnalyticsFullView();
       })
     );
+    $('#customRangeForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      await loadAnalytics(state.analyticsDays, fd.get('from'), fd.get('to'));
+      renderAnalyticsFullView();
+    });
   }
 
   /* ==================== EMAIL CENTER VIEW ==================== */
@@ -705,6 +986,7 @@
     const s = state.security || {};
     const e = s.emailDeliveryHealth || {};
     const p = s.emailProviders || {};
+    const recent = s.recentDeliveries || [];
     const attempted = (e.delivered || 0) + (e.accepted || 0) + (e.failed || 0) + (e.bounced || 0) + (e.complained || 0);
     const okCount = (e.delivered || 0) + (e.accepted || 0);
     const rate = attempted ? ((okCount / attempted) * 100).toFixed(1) : '0.0';
@@ -713,10 +995,11 @@
       <div class="view-panel">
         <div class="kpi-strip">
           <div class="kpi-box"><small>Total Emails</small><strong>${e.total || 0}</strong></div>
-          <div class="kpi-box"><small>Delivered</small><strong style="color:var(--mint)">${e.delivered || 0}</strong></div>
+          <div class="kpi-box"><small>Pending / Sending</small><strong>${(e.pending || 0) + (e.sending || 0)}</strong></div>
           <div class="kpi-box"><small>Accepted</small><strong style="color:var(--accent-amber)">${e.accepted || 0}</strong></div>
+          <div class="kpi-box"><small>Delivered</small><strong style="color:var(--mint)">${e.delivered || 0}</strong></div>
           <div class="kpi-box"><small>Failed / Bounced</small><strong style="color:var(--danger)">${(e.failed || 0) + (e.bounced || 0)}</strong></div>
-          <div class="kpi-box"><small>Complaints</small><strong>${e.complained || 0}</strong></div>
+          <div class="kpi-box"><small>Complained / Skipped</small><strong>${e.complained || 0} / ${e.skipped || 0}</strong></div>
           <div class="kpi-box"><small>Backup Failover Used</small><strong>${e.backupFailoverUsed || 0}</strong></div>
           <div class="kpi-box"><small>Success Rate</small><strong style="color:var(--mint)">${rate}%</strong></div>
         </div>
@@ -728,7 +1011,36 @@
             <div class="kpi-box"><small>Resend Webhook</small><strong>${p.webhookConfigured ? '<span class="mint-pill">Verified</span>' : '<span class="amber-pill">Not Configured</span>'}</strong></div>
           </div>
         </section>
+        <section class="card-glass">
+          <h2 style="margin:0 0 12px;font-size:18px;">Recent Delivery Records</h2>
+          <div class="msg-list">
+            ${
+              recent.length
+                ? recent.map((d) => `<div class="msg-row" style="cursor:default;">
+                    <div><div class="msg-name">${escapeHtml(d.deliveryType || 'email')}</div><div class="msg-sub">${escapeHtml(formatPkt(d.updatedAt || d.deliveredAt))}</div></div>
+                    <div style="display:flex;gap:8px;align-items:center;">
+                      ${statusBadge(d.status)}
+                      ${d.status === 'failed' && d.inquiryId ? `<button type="button" class="btn-sm is-orange" data-retry-email="${escapeHtml(d.inquiryId)}">Retry</button>` : ''}
+                    </div>
+                  </div>`).join('')
+                : '<div class="empty-box">No email delivery logs yet.</div>'
+            }
+          </div>
+        </section>
       </div>`;
+    $$('[data-retry-email]').forEach((btn) =>
+      btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        const { res, data } = await apiJson('/api/admin-email-retry', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ inquiryId: btn.dataset.retryEmail })
+        });
+        toast(res.ok && data.emailSent ? 'Email retry delivered.' : (data.error || 'Email retry queued.'));
+        await loadSecurity();
+        renderEmailCenterView();
+      })
+    );
   }
 
   /* ==================== AI ASSISTANT VIEW ==================== */
@@ -893,16 +1205,50 @@
   }
 
   function renderSettingsView() {
+    const s = state.settings || {};
     $('#viewContainer').innerHTML = `
-      <section class="card-glass view-panel">
-        <h2 style="margin:0;font-size:20px;">Command Center Settings</h2>
-        <div class="kpi-strip">
-          <div class="kpi-box"><small>Display Theme</small><strong>${state.theme === 'light' ? 'Warm Light' : 'Dark Espresso'}</strong><br><button type="button" id="settingsThemeBtn" class="btn-sm is-orange">Toggle Theme</button></div>
-          <div class="kpi-box"><small>Password Recovery</small><strong>Supabase Auth</strong><br><a href="/reset-password.html" class="btn-sm">Reset Page</a></div>
-          <div class="kpi-box"><small>2FA Protection</small><strong>${state.security?.twoFactor?.enabled ? 'Active' : 'Optional'}</strong><br><small style="margin-top:6px;">Managed via Vercel Sensitive Env</small></div>
-        </div>
-      </section>`;
+      <div class="view-panel">
+        <section class="card-glass">
+          <h2 style="margin:0 0 14px;font-size:20px;">Owner Profile &amp; Portfolio Availability</h2>
+          <form id="ownerSettingsForm" class="cmd-grid-2">
+            <input class="toolbar-input" name="display_name" value="${escapeHtml(s.display_name || 'Muhammad Hasnain')}" placeholder="Display Name">
+            <input class="toolbar-input" name="title" value="${escapeHtml(s.title || 'Digital Marketer & Web Developer')}" placeholder="Professional Title">
+            <input class="toolbar-input" name="contact_email" type="email" value="${escapeHtml(s.contact_email || 'muhammadhasnayn007@gmail.com')}" placeholder="Business Email">
+            <select class="toolbar-select" name="availability_status">
+              ${[
+                { k: 'available', l: 'Available for Projects' },
+                { k: 'limited', l: 'Limited Availability' },
+                { k: 'booked', l: 'Currently Booked' },
+                { k: 'unavailable', l: 'Unavailable' }
+              ].map((o) => `<option value="${o.k}" ${o.k === (s.availability_status || 'available') ? 'selected' : ''}>${o.l}</option>`).join('')}
+            </select>
+            <textarea class="toolbar-input" name="bio" style="grid-column:1/-1;min-height:80px;" placeholder="Owner bio">${escapeHtml(s.bio || '')}</textarea>
+            <button type="submit" class="btn-sm is-orange" style="grid-column:1/-1;padding:11px 16px;">Save Profile &amp; Sync Availability</button>
+          </form>
+        </section>
+        <section class="card-glass">
+          <h2 style="margin:0 0 12px;font-size:18px;">System &amp; Security Controls</h2>
+          <div class="kpi-strip">
+            <div class="kpi-box"><small>Display Theme</small><strong>${state.theme === 'light' ? 'Light Slate' : 'Midnight Cobalt'}</strong><br><button type="button" id="settingsThemeBtn" class="btn-sm is-orange">Toggle Theme</button></div>
+            <div class="kpi-box"><small>Password Recovery</small><strong>Supabase Auth</strong><br><a href="/reset-password.html" class="btn-sm">Reset Page</a></div>
+            <div class="kpi-box"><small>2FA Protection</small><strong>${state.security?.twoFactor?.enabled ? 'Active' : 'Optional'}</strong><br><small style="margin-top:6px;">Managed via Vercel Sensitive Env</small></div>
+          </div>
+        </section>
+      </div>`;
     $('#settingsThemeBtn')?.addEventListener('click', toggleTheme);
+    $('#ownerSettingsForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = Object.fromEntries(new FormData(e.target));
+      const { res, data } = await apiJson('/api/admin-settings', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      if (!res.ok) { toast(data.error || 'Could not update settings.'); return; }
+      state.settings = data.settings;
+      syncProfileChrome();
+      toast('Owner profile and availability saved.');
+    });
   }
 
   function renderCurrentView() {
@@ -911,10 +1257,13 @@
       dashboard: renderDashboardView,
       enquiries: renderEnquiriesView,
       clients: renderClientsView,
+      projects: renderProjectsView,
+      services: renderServicesView,
       analytics: renderAnalyticsFullView,
       email: renderEmailCenterView,
       assistant: renderAiAssistantView,
       newsletter: renderNewsletterView,
+      schedule: renderScheduleView,
       security: renderSecurityView,
       activity: renderActivityView,
       settings: renderSettingsView
@@ -958,10 +1307,16 @@
       ${item.ai_summary?.summary ? `<div class="drawer-desc" style="border-color:var(--border-warm)"><strong style="color:var(--accent-amber)">AI Summary:</strong>\n${escapeHtml(item.ai_summary.summary)}</div>` : ''}
       <div class="toolbar-group">
         <select id="drawerStatusSel" class="toolbar-select" style="flex:1;">
-          ${['new', 'contacted', 'qualified', 'converted', 'archived'].map((s) => `<option value="${s}" ${s === item.status ? 'selected' : ''}>${s}</option>`).join('')}
+          ${['new', 'viewed', 'contacted', 'in_discussion', 'qualified', 'converted', 'closed', 'archived', 'spam'].map((s) => `<option value="${s}" ${s === item.status ? 'selected' : ''}>${s}</option>`).join('')}
         </select>
+        <button type="button" id="drawerReadBtn" class="btn-sm">${item.is_read ? 'Mark Unread' : 'Mark Read'}</button>
         <button type="button" id="drawerAiBtn" class="btn-sm">AI Summary</button>
         ${item.attachment_path ? `<button type="button" id="drawerAttachBtn" class="btn-sm">Download File</button>` : ''}
+      </div>
+      <div class="toolbar-group">
+        <button type="button" id="drawerConvertClientBtn" class="btn-sm">Convert to Client</button>
+        <button type="button" id="drawerConvertProjBtn" class="btn-sm">Convert to Project</button>
+        <button type="button" id="drawerTestBtn" class="btn-sm">${item.is_test ? 'Unmark Test' : 'Mark Test Data'}</button>
       </div>
       <div class="rp-actions">
         <a class="rp-btn-orange" href="mailto:${encodeURIComponent(item.email)}?subject=${encodeURIComponent(`Re: ${item.project_title || 'Your Enquiry'} (${item.reference_id || ''})`)}">Reply by Email</a>
@@ -970,6 +1325,56 @@
 
     $('#inquiryDrawer').hidden = false;
     $('#closeDrawerBtn')?.addEventListener('click', () => { $('#inquiryDrawer').hidden = true; });
+    $('#drawerReadBtn')?.addEventListener('click', async () => {
+      const { res } = await apiJson('/api/admin-inquiries', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: item.id, is_read: !item.is_read })
+      });
+      if (res.ok) { toast('Read status updated.'); await loadInquiries(); openInquiryDrawer(item.id); }
+    });
+    $('#drawerConvertClientBtn')?.addEventListener('click', async () => {
+      const { res, data } = await apiJson('/api/admin-clients', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          full_name: item.full_name,
+          email: item.email,
+          phone: item.phone,
+          company: item.company,
+          service: item.project_type,
+          source_inquiry_id: item.id
+        })
+      });
+      if (!res.ok) { toast(data.error || 'Could not convert to client.'); return; }
+      toast(`Converted to client ${data.client.client_code}.`);
+      await Promise.all([loadClients(), loadInquiries()]);
+      renderCurrentView();
+    });
+    $('#drawerConvertProjBtn')?.addEventListener('click', async () => {
+      const { res, data } = await apiJson('/api/admin-projects', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: item.project_title || `${item.project_type} — ${item.full_name}`,
+          service_category: item.project_type,
+          description: item.description,
+          source_inquiry_id: item.id
+        })
+      });
+      if (!res.ok) { toast(data.error || 'Could not convert to project.'); return; }
+      toast(`Created project ${data.project.project_code}.`);
+      await Promise.all([loadProjects(), loadInquiries()]);
+      renderCurrentView();
+    });
+    $('#drawerTestBtn')?.addEventListener('click', async () => {
+      const { res } = await apiJson('/api/admin-inquiries', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: item.id, is_test: !item.is_test })
+      });
+      if (res.ok) { toast('Test-data flag updated.'); $('#inquiryDrawer').hidden = true; await loadInquiries(); renderCurrentView(); }
+    });
     $('#drawerStatusSel')?.addEventListener('change', async (e) => {
       const { res } = await apiJson('/api/admin-inquiries', {
         method: 'PATCH',
@@ -1211,6 +1616,7 @@
     $('#ddLogoutBtn')?.addEventListener('click', handleLogout);
     $('#sbExpandBtn')?.addEventListener('click', () => $('#cmdSidebar').classList.toggle('is-expanded'));
     $('#mobileMenuBtn')?.addEventListener('click', () => $('#cmdSidebar').classList.toggle('is-mobile-open'));
+    $('#topCalBtn')?.addEventListener('click', () => switchView('schedule'));
     $('#refreshAllBtn')?.addEventListener('click', () => { toast('Refreshing Command Center…'); loadAllData(); });
     $('#themeToggleBtn')?.addEventListener('click', toggleTheme);
 

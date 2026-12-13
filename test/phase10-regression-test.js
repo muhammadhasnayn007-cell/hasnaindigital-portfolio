@@ -73,7 +73,7 @@ const requiredFaviconFiles = [
 for (const f of requiredFaviconFiles) {
   assert(fs.existsSync(f), `Missing required favicon/manifest asset: ${f}`);
 }
-for (const htmlFile of [...publicPages, '404.html', 'admin.html']) {
+for (const htmlFile of [...publicPages, '404.html']) {
   const html = fs.readFileSync(htmlFile, 'utf8');
   assert(html.includes('/favicon.ico?v=20261213b'), `${htmlFile} must reference /favicon.ico?v=20261213b`);
   assert(html.includes('/favicon-32x32.png?v=20261213b'), `${htmlFile} must reference /favicon-32x32.png?v=20261213b`);
@@ -81,6 +81,12 @@ for (const htmlFile of [...publicPages, '404.html', 'admin.html']) {
   assert(html.includes('/apple-touch-icon.png?v=20261213b'), `${htmlFile} must reference /apple-touch-icon.png?v=20261213b`);
   assert(html.includes('/site.webmanifest?v=20261213b'), `${htmlFile} must reference /site.webmanifest?v=20261213b`);
   assert(!html.includes('/images/favicon.svg') && !html.includes('/images/favicon-neon-hxn.png') && !html.includes('vercel-storage.com'), `${htmlFile} must not reference outdated favicons`);
+}
+for (const adminFile of ['admin.html', 'reset-password.html']) {
+  const html = fs.readFileSync(adminFile, 'utf8');
+  assert(html.includes('/hxn-admin-favicon.ico?v=20261213n'), `${adminFile} must reference /hxn-admin-favicon.ico?v=20261213n`);
+  assert(html.includes('/hxn-admin-favicon-32.png?v=20261213n'), `${adminFile} must reference /hxn-admin-favicon-32.png?v=20261213n`);
+  assert(html.includes('/hxn-admin-apple-touch.png?v=20261213n'), `${adminFile} must reference /hxn-admin-apple-touch.png?v=20261213n`);
 }
 for (const page of publicPages) {
   const html = fs.readFileSync(page, 'utf8');

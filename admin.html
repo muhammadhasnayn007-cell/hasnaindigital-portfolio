@@ -5,12 +5,11 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>HXSN Command Center · H.X.S.N Digital Technologies</title>
   <meta name="robots" content="noindex, nofollow">
-  <link rel="icon" href="/favicon.ico?v=20261213b" sizes="any">
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=20261213b">
-  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=20261213b">
-  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261213b">
+  <link rel="icon" href="/hxn-admin-favicon.ico?v=20261213n" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/hxn-admin-favicon-32.png?v=20261213n">
+  <link rel="apple-touch-icon" sizes="180x180" href="/hxn-admin-apple-touch.png?v=20261213n">
   <link rel="manifest" href="/site.webmanifest?v=20261213b">
-  <link rel="stylesheet" href="/admin.css?v=20261213m">
+  <link rel="stylesheet" href="/admin.css?v=20261213n">
 </head>
 <body>
   <div class="ambient-backdrop" aria-hidden="true"></div>
@@ -20,7 +19,7 @@
     <div class="login-corner-tl">HXSN DIGITAL TECH</div>
     <button id="topAuthSwitchBtn" class="login-corner-tr-btn" type="button">SIGN UP</button>
     <section class="login-minimal">
-      <img class="login-minimal-logo" src="/images/brand-monogram-128.png" alt="HXSN Digital Technologies">
+      <img class="login-minimal-logo" src="/images/hxn-admin-logo-128.png" alt="HXSN Digital Technologies">
       <h1 id="authHeading" class="login-minimal-title">Log in</h1>
 
       <form id="loginForm" class="login-minimal-form">
@@ -101,7 +100,7 @@
   <div id="cmdShell" class="cmd-shell" hidden>
     <aside id="cmdSidebar" class="cmd-sidebar" aria-label="Command Center Navigation">
       <div class="sb-logo-wrap">
-        <img class="sb-logo" src="/images/brand-monogram-128.png" alt="HXSN Digital Technologies">
+        <img class="sb-logo" src="/images/hxn-admin-logo-128.png" alt="HXSN Digital Technologies">
         <span class="sb-brand-text">HXSN Command</span>
       </div>
 
@@ -110,37 +109,45 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1z"/></svg>
           <span class="sb-label">Dashboard</span>
         </button>
-        <button type="button" class="sb-item" data-view="enquiries" data-tooltip="Project Enquiries">
+        <button type="button" class="sb-item" data-view="analytics" data-tooltip="Website Analytics">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 3v18h18"/><path d="m7 14 4-4 4 3 5-6"/></svg>
+          <span class="sb-label">Website Analytics</span>
+        </button>
+        <button type="button" class="sb-item" data-view="enquiries" data-tooltip="Enquiries / Inbox">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h6"/></svg>
-          <span class="sb-label">Project Enquiries</span>
+          <span class="sb-label">Enquiries / Inbox</span>
         </button>
         <button type="button" class="sb-item" data-view="clients" data-tooltip="Clients">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
           <span class="sb-label">Clients</span>
         </button>
-        <button type="button" class="sb-item" data-view="analytics" data-tooltip="Website Analytics">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 3v18h18"/><path d="m7 14 4-4 4 3 5-6"/></svg>
-          <span class="sb-label">Website Analytics</span>
+        <button type="button" class="sb-item" data-view="projects" data-tooltip="Projects">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span class="sb-label">Projects</span>
         </button>
-        <button type="button" class="sb-item" data-view="email" data-tooltip="Email Center">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3 7 9 6 9-6"/></svg>
-          <span class="sb-label">Email Center</span>
+        <button type="button" class="sb-item" data-view="services" data-tooltip="Services">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/></svg>
+          <span class="sb-label">Services</span>
         </button>
-        <button type="button" class="sb-item" data-view="assistant" data-tooltip="AI Assistant">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 3a7 7 0 0 1 7 7v4a5 5 0 0 1-5 5h-4a5 5 0 0 1-5-5v-4a7 7 0 0 1 7-7Z"/><path d="M9 11h.01M15 11h.01M9.5 15a4 4 0 0 0 5 0"/></svg>
-          <span class="sb-label">AI Assistant</span>
-        </button>
-        <button type="button" class="sb-item" data-view="newsletter" data-tooltip="Newsletter">
+        <button type="button" class="sb-item" data-view="newsletter" data-tooltip="Newsletter Subscribers">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/></svg>
-          <span class="sb-label">Newsletter</span>
+          <span class="sb-label">Subscribers</span>
+        </button>
+        <button type="button" class="sb-item" data-view="assistant" data-tooltip="AI Assistant Activity">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 3a7 7 0 0 1 7 7v4a5 5 0 0 1-5 5h-4a5 5 0 0 1-5-5v-4a7 7 0 0 1 7-7Z"/><path d="M9 11h.01M15 11h.01M9.5 15a4 4 0 0 0 5 0"/></svg>
+          <span class="sb-label">AI Activity</span>
+        </button>
+        <button type="button" class="sb-item" data-view="schedule" data-tooltip="Calendar / Schedule">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          <span class="sb-label">Schedule</span>
+        </button>
+        <button type="button" class="sb-item" data-view="email" data-tooltip="Email Delivery">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3 7 9 6 9-6"/></svg>
+          <span class="sb-label">Email Delivery</span>
         </button>
         <button type="button" class="sb-item" data-view="security" data-tooltip="Security Center">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>
           <span class="sb-label">Security Center</span>
-        </button>
-        <button type="button" class="sb-item" data-view="activity" data-tooltip="Activity Logs">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-          <span class="sb-label">Activity Logs</span>
         </button>
       </nav>
 
@@ -173,6 +180,9 @@
         </div>
 
         <div class="tb-right">
+          <button type="button" id="topCalBtn" class="tb-icon-btn" title="Calendar & Schedule" aria-label="Calendar and Schedule">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          </button>
           <button type="button" id="refreshAllBtn" class="tb-icon-btn" title="Refresh Dashboard" aria-label="Refresh Dashboard">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
           </button>
@@ -216,6 +226,6 @@
 
   <div id="toastRack" class="toast-rack" aria-live="polite"></div>
 
-  <script defer src="/admin.js?v=20261213m"></script>
+  <script defer src="/admin.js?v=20261213n"></script>
 </body>
 </html>

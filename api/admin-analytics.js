@@ -10,13 +10,30 @@ module.exports = async function adminAnalytics(req, res) {
     const auth = await authenticate(req);
     if (!auth) return res.status(401).json({ success:false, error:'Administrator authentication required.' });
     const requestedDays = Number(req.query?.days || 30);
-    const periodDays = [7, 30, 90, 180, 365].includes(requestedDays) ? requestedDays : 30;
-    const sinceMs = Date.now() - periodDays * 86400000;
+    const customFrom = typeof req.query?.from === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.query.from) ? req.query.from : '';
+    const customTo = typeof req.query?.to === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.query.to) ? req.query.to : '';
+    const periodDays = [1, 7, 30, 90, 180, 365].includes(requestedDays) ? requestedDays : 30;
+    const nowMs = Date.now();
+    let sinceMs = nowMs - periodDays * 86400000;
+    let untilMs = nowMs;
+    if (customFrom && customTo) {
+      const fMs = Date.parse(`${customFrom}T00:00:00.000Z`);
+      const tMs = Date.parse(`${customTo}T23:59:59.999Z`);
+      if (!Number.isNaN(fMs) && !Number.isNaN(tMs) && fMs <= tMs) {
+        sinceMs = fMs;
+        untilMs = tMs;
+      }
+    }
     const since = new Date(sinceMs).toISOString();
-    const { data, error } = await auth.admin
+    const until = new Date(untilMs).toISOString();
+    let query = auth.admin
       .from('analytics_events')
       .select('event_name, path, device_category, created_at')
-      .gte('created_at', since)
+      .gte('created_at', since);
+    if (customFrom && customTo && typeof query.lte === 'function') {
+      query = query.lte('created_at', until);
+    }
+    const { data, error } = await query
       .order('created_at', { ascending: false })
       .limit(5000);
     if (error) throw error;
@@ -34,9 +51,10 @@ module.exports = async function adminAnalytics(req, res) {
     const pageViews = byEvent.page_view || 0;
 
     // Build real time-series buckets (monthly for 180/365d, daily for 7/30/90d)
-    const useMonthly = periodDays > 90;
+    const spanDays = Math.max(1, Math.round((untilMs - sinceMs) / 86400000));
+    const useMonthly = spanDays > 90;
     const bucketMap = new Map();
-    const midMs = sinceMs + (Date.now() - sinceMs) / 2;
+    const midMs = sinceMs + (untilMs - sinceMs) / 2;
     let firstHalf = 0;
     let secondHalf = 0;
     for (const ev of events) {
@@ -56,7 +74,7 @@ module.exports = async function adminAnalytics(req, res) {
       bucketMap.set(key, cur);
     }
     const series = [...bucketMap.values()].sort((a, b) => a.key.localeCompare(b.key));
-    const growthPct = firstHalf > 0 ? Number((((secondHalf - firstHalf) / firstHalf) * 100).toFixed(1)) : (secondHalf > 0 ? 100 : 0);
+    const growthPct = firstHalf > 0 ? Number((((secondHalf - firstHalf) / firstHalf) * 100).toFixed(1)) : null;
 
     const pathCounts = new Map();
     const deviceCounts = new Map();
