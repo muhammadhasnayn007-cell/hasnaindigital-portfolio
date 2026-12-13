@@ -395,6 +395,63 @@ async function run() {
     assert.strictEqual(fetchCalled, false, 'Resend sandbox API should be bypassed for external confirmation');
     assert.strictEqual(extRes.provider, 'smtp');
     console.log('✓ [PASS] External confirmation routes directly via SMTP when @resend.dev is active');
+
+    // 10. Owner notification failover: primary succeeds -> zero duplicate backup emails
+    let primaryOkSmtpCalls = 0;
+    process.env.CONTACT_EMAIL = 'muhammadhasnayn007@gmail.com';
+    global.fetch = async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ id: 're_primary_ok' })
+    });
+    nodemailer.createTransport = () => ({
+      sendMail: async () => {
+        primaryOkSmtpCalls += 1;
+        return { messageId: '<should-not-run@gmail.com>' };
+      }
+    });
+    const primaryOkRes = await freshMailer.sendContactFormEmail({
+      referenceId: 'INQ-PRIMARY-OK',
+      name: 'Primary Test',
+      email: 'client@example.com',
+      subject: 'Primary Success',
+      service: 'SEO Services',
+      message: 'Primary should succeed without backup.'
+    });
+    assert.strictEqual(primaryOkRes.failoverUsed, false);
+    assert.strictEqual(primaryOkRes.recipient, 'muhammadhasnayn007@gmail.com');
+    assert.strictEqual(primaryOkSmtpCalls, 0, 'Backup must not be called when primary succeeds');
+    console.log('✓ [PASS] Owner notification skips backup when primary succeeds (no duplicate)');
+
+    // 11. Owner notification failover: primary fails -> backup hxsndigitaltech678@gmail.com used via SMTP
+    const sentToAddresses = [];
+    global.fetch = async () => ({
+      ok: false,
+      status: 500,
+      json: async () => ({ message: 'Primary Resend outage' })
+    });
+    nodemailer.createTransport = () => ({
+      sendMail: async (opts) => {
+        sentToAddresses.push(opts.to);
+        if (opts.to === 'muhammadhasnayn007@gmail.com') {
+          throw new Error('Primary SMTP mailbox unavailable');
+        }
+        return { messageId: '<backup-failover@gmail.com>' };
+      }
+    });
+    const failoverRes = await freshMailer.sendContactFormEmail({
+      referenceId: 'INQ-FAILOVER',
+      name: 'Failover Test',
+      email: 'client@example.com',
+      subject: 'Failover Check',
+      service: 'Web Development',
+      message: 'Primary failed, backup should receive.'
+    });
+    assert.strictEqual(failoverRes.failoverUsed, true);
+    assert.strictEqual(failoverRes.recipient, 'hxsndigitaltech678@gmail.com');
+    assert.strictEqual(failoverRes.provider, 'smtp');
+    assert.deepStrictEqual(sentToAddresses, ['muhammadhasnayn007@gmail.com', 'hxsndigitaltech678@gmail.com']);
+    console.log('✓ [PASS] Owner notification fails over to hxsndigitaltech678@gmail.com when primary fails');
   } finally {
     nodemailer.createTransport = origCreateTransport;
     global.fetch = origFetch;
