@@ -165,19 +165,22 @@ runTest('Mailer: Contact form email template format & HTTPS logo', () => {
   assert.ok(html.includes('Ali Khan'), 'Should render sender name');
   assert.ok(html.includes('ali@example.com'), 'Should render sender email');
   assert.ok(html.includes('Web Development'), 'Should render service');
-  assert.ok(html.includes('https://hasnaindigital-portfolio.vercel.app/images/logo.png'), 'Should use public HTTPS logo URL');
+  assert.ok(html.includes('https://hasnaindigital-portfolio.vercel.app/android-chrome-192x192.png?v=20261213b'), 'Should use official favicon HTTPS URL');
+  assert.ok(!html.includes('cid:hasnain_logo') && !html.includes('/images/logo.png'), 'Must not use old red H logo');
   assert.ok(html.includes('Reply to Client'), 'Should include Reply to Client button');
   assert.ok(html.includes('https://www.linkedin.com/in/muhammadhasnayn007'), 'Should include updated LinkedIn URL');
-  assert.ok(html.includes('H.X.S.N Digital Technologies'), 'Should contain brand name');
+  assert.ok(html.includes('HXSN DIGITAL TECHNOLOGIES'), 'Should contain brand name');
 });
 
 runTest('Mailer: Client confirmation email template format', () => {
   const html = buildClientConfirmationEmailHtml({
     referenceId: 'INQ-CONF01',
-    name: 'Ali Khan',
+    name: 'Ali Khan <script>alert(1)</script>',
     subject: 'New Business Website Inquiry',
     service: 'Web Development',
-    message: 'We need a fast responsive website.',
+    budget: '$1,500 - $3,000',
+    timeline: '2-4 Weeks',
+    message: 'We need a fast responsive website.\nWith SEO and analytics.',
     siteUrl: 'https://hasnaindigital-portfolio.vercel.app'
   });
   const text = buildClientConfirmationEmailText({
@@ -189,7 +192,13 @@ runTest('Mailer: Client confirmation email template format', () => {
     siteUrl: 'https://hasnaindigital-portfolio.vercel.app'
   });
   assert.ok(html.includes('INQ-CONF01'));
-  assert.ok(html.includes('Visit Portfolio'));
+  assert.ok(html.includes('Enquiry Received Successfully'));
+  assert.ok(html.includes('Your Project Brief'));
+  assert.ok(html.includes('What Happens Next'));
+  assert.ok(html.includes('Visit My Portfolio'));
+  assert.ok(html.includes('Contact on WhatsApp'));
+  assert.ok(html.includes('Connect on LinkedIn'));
+  assert.ok(!html.includes('<script>alert(1)</script>'), 'Must escape HTML in customer name');
   assert.ok(html.includes('https://www.linkedin.com/in/muhammadhasnayn007'));
   assert.ok(text.includes('Reference ID: INQ-CONF01'));
 });
@@ -233,7 +242,8 @@ runTest('Mailer: Private AI lead notification email template format', () => {
   assert.ok(html.includes('Private Lead Alert'), 'Should be marked private');
   assert.ok(html.includes('High-Priority Lead'), 'Should display lead priority');
   assert.ok(html.includes('Sarah Jenkins'), 'Should render client name');
-  assert.ok(html.includes('cid:hasnain_logo'), 'Should include brand logo at bottom-right');
+  assert.ok(html.includes('android-chrome-192x192.png?v=20261213b'), 'Should include official HTTPS favicon logo');
+  assert.ok(html.includes('HXSN DIGITAL TECHNOLOGIES'), 'Should include brand header');
 });
 
 // 5. Async Chat Interaction Test
