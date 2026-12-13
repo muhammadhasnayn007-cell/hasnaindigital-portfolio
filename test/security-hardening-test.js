@@ -1,6 +1,6 @@
 const assert = require('assert');
 const { applyCors, isAllowedExternalUrl, createBoundedTtlCache, parseRequestBody, validateAttachmentDataUrl, redactSecrets } = require('../lib/security');
-const { verifyTotpCode, generateTotpCode, recordSecurityEvent, getRecentSecurityEvents } = require('../lib/security-monitor');
+const { verifyTotpCode, generateTotpCode, hashRecoveryCode, verifyAndConsumeRecoveryCode, createMfaProofToken, verifyMfaProofToken, recordSecurityEvent, getRecentSecurityEvents } = require('../lib/security-monitor');
 
 function response() { return { headers: {}, setHeader(key, value) { this.headers[key] = value; } }; }
 
@@ -47,16 +47,90 @@ const validTotp = generateTotpCode(totpSecret, Math.floor(nowMs / 1000 / 30));
 assert.strictEqual(verifyTotpCode(totpSecret, validTotp, nowMs), true);
 assert.strictEqual(verifyTotpCode(totpSecret, '000000', nowMs), false);
 
-// Security monitoring strips sensitive metadata fields
-void recordSecurityEvent({
-  category: 'test_security_event',
-  severity: 'low',
-  summary: 'Unit test event',
-  metadata: { ip: '10.0.0.1', apiKey: 'secret_should_strip', password: 'pw' }
-});
-const lastEvt = getRecentSecurityEvents().pop();
-assert.strictEqual(lastEvt.metadata.ip, '10.0.0.1');
-assert.strictEqual(lastEvt.metadata.apiKey, undefined);
-assert.strictEqual(lastEvt.metadata.password, undefined);
+// Security monitoring strips sensitive metadata fields & formats PKT + recommended actions
+(async () => {
+  const fs = require('fs');
+  const os = require('os');
+  const path = require('path');
+  const { createEncryptedBackup } = require('../scripts/backup-supabase');
+  const { verifyRestoreInIsolatedDir } = require('../scripts/restore-verify-backup');
+  const adminSecurityHandler = require('../lib/api/admin-security');
 
-console.log('Security hardening regression tests passed');
+  const firstAlert = await recordSecurityEvent({
+    category: 'admin_login_bruteforce',
+    severity: 'high',
+    summary: 'Synthetic failed admin login test',
+    metadata: { ip: '10.0.0.1', apiKey: 'secret_should_strip', password: 'pw' },
+    notifyOwner: true
+  });
+  assert.ok(firstAlert.entry.pktTimestamp.endsWith('PKT'));
+  assert.ok(firstAlert.entry.recommendedAction.length > 10);
+  const lastEvt = getRecentSecurityEvents().pop();
+  assert.strictEqual(lastEvt.metadata.ip, '10.0.0.1');
+  assert.strictEqual(lastEvt.metadata.apiKey, undefined);
+  assert.strictEqual(lastEvt.metadata.password, undefined);
+
+  const dupAlert = await recordSecurityEvent({
+    category: 'admin_login_bruteforce',
+    severity: 'high',
+    summary: 'Duplicate synthetic alert',
+    notifyOwner: true
+  });
+  assert.strictEqual(dupAlert.deduplicated, true);
+
+  // Single-use recovery codes + MFA proof tokens
+  const rawRecovery = 'A1B2-C3D4';
+  const hashCsv = hashRecoveryCode(rawRecovery);
+  assert.strictEqual(verifyAndConsumeRecoveryCode(rawRecovery, hashCsv), true);
+  assert.strictEqual(verifyAndConsumeRecoveryCode(rawRecovery, hashCsv), false, 'Recovery code must be single-use');
+
+  const mfaToken = createMfaProofToken('admin-uid-1', Math.floor(Date.now() / 1000) + 300);
+  assert.strictEqual(verifyMfaProofToken(mfaToken, 'admin-uid-1'), true);
+  assert.strictEqual(verifyMfaProofToken(mfaToken, 'other-uid'), false);
+
+  // Admin security endpoint rejects unauthenticated requests
+  const unauthRes = { statusCode: 200, headers: {}, body: null, setHeader(k, v) { this.headers[k] = v; }, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
+  await adminSecurityHandler({ method: 'GET', headers: {} }, unauthRes);
+  assert.strictEqual(unauthRes.statusCode, 401);
+
+  // Encrypted backup & isolated restore verification
+  const tmpBackupDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hxsn-bak-test-'));
+  try {
+    const mockSupabase = {
+      from: (table) => ({
+        select: () => ({
+          limit: async () => ({ data: [{ id: `mock-${table}-1` }], error: null })
+        })
+      }),
+      storage: {
+        from: () => ({
+          list: async () => ({ data: [{ name: 'sample.pdf' }] }),
+          download: async () => ({ data: { arrayBuffer: async () => Buffer.from('%PDF-1.7\nMock') } })
+        })
+      }
+    };
+    const passphrase = 'test-backup-passphrase-strong-123';
+    const { archivePath, statusMeta } = await createEncryptedBackup({
+      supabase: mockSupabase,
+      passphrase,
+      backupDir: tmpBackupDir,
+      statusFilePath: path.join(tmpBackupDir, 'backup-status.json')
+    });
+    const restoreRes = verifyRestoreInIsolatedDir({
+      archivePath,
+      passphrase,
+      expectedChecksum: statusMeta.checksumSha256
+    });
+    assert.strictEqual(restoreRes.verified, true);
+    assert.strictEqual(restoreRes.tablesRestored, 5);
+    assert.strictEqual(restoreRes.storageFilesVerified, 1);
+    assert.throws(() => verifyRestoreInIsolatedDir({ archivePath, passphrase: 'wrong-passphrase-12345' }));
+  } finally {
+    fs.rmSync(tmpBackupDir, { recursive: true, force: true });
+  }
+
+  console.log('Security hardening regression tests passed');
+})().catch((err) => {
+  console.error('Security hardening regression test failed:', err);
+  process.exit(1);
+});

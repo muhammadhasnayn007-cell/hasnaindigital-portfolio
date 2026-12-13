@@ -27,6 +27,7 @@ const contactHandler = require('./lib/api/contact');
 const contactRetryHandler = require('./lib/api/contact-retry');
 const resendWebhookHandler = require('./lib/api/resend-webhook');
 const healthHandler = require('./lib/api/health');
+const adminSecurityHandler = require('./lib/api/admin-security');
 const analyticsHandler = require('./api/analytics');
 const adminAuthHandler = require('./api/admin-auth');
 const adminInquiriesHandler = require('./api/admin-inquiries');
@@ -74,6 +75,7 @@ app.use(express.urlencoded({ extended: true, limit: '100kb' }));
 const CSP_POLICY = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' https://www.gstatic.com https://*.firebaseio.com https://*.googleapis.com",
+  "script-src-attr 'none'",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self' data:",
   "img-src 'self' data: https:",
@@ -215,6 +217,7 @@ app.get('/api/newsletter/confirm', newsletterConfirmHandler);
 app.get('/api/newsletter/unsubscribe', newsletterUnsubscribeHandler);
 app.get('/api/admin-newsletter', adminNewsletterHandler);
 app.post('/api/admin-chat', adminChatHandler);
+app.get('/api/admin-security', adminSecurityHandler);
 app.get('/api/health', healthHandler);
 
 // Firebase Client Configuration Endpoint

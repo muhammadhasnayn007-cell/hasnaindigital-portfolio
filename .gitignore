@@ -33,3 +33,4 @@ build/
 portfolio-app/
 .vercel
 .env*
+.backups/
