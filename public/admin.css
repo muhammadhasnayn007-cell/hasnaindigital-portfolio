@@ -625,9 +625,10 @@ a { color: inherit; }
   .drawer-kv { grid-template-columns: 1fr; }
 }
 @media (max-width: 520px) {
-  .tb-left { min-width: 0; gap: 10px; flex-wrap: wrap; }
-  .tb-search { flex: 1 1 180px; min-width: 150px; }
+  .tb-left { flex: 1 1 100%; min-width: 0; gap: 10px; flex-wrap: wrap; }
+  .tb-search { flex: 1 1 180px; min-width: 0; max-width: 100%; }
   .tb-brand-meta { width: 100%; }
+  .tb-right { width: 100%; justify-content: flex-end; }
   .card-glass { padding: 16px; border-radius: 18px; }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -214,7 +214,7 @@
         ${xLabels}
         ${pts.map((p, idx) => `<circle class="chart-hit" data-idx="${idx}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="14" fill="transparent" style="cursor:pointer"/>`).join('')}
       </svg>
-      <div id="chartTooltip" class="chart-tooltip" style="left:${(activePt.x / w) * 100}%;top:${(activePt.y / h) * 100}%">
+      <div id="chartTooltip" class="chart-tooltip" style="left:${Math.min(68, Math.max(18, (activePt.x / w) * 100))}%;top:${Math.max(22, (activePt.y / h) * 100)}%">
         <small>${escapeHtml(activePt.label)}</small>
         ${activePt.val} views · ${activePt.events} events
       </div>`;
@@ -228,8 +228,8 @@
         if (glow) { glow.setAttribute('cx', p.x.toFixed(1)); glow.setAttribute('cy', p.y.toFixed(1)); }
         if (dot) { dot.setAttribute('cx', p.x.toFixed(1)); dot.setAttribute('cy', p.y.toFixed(1)); }
         if (tip) {
-          tip.style.left = `${Math.min(86, Math.max(14, (p.x / w) * 100))}%`;
-          tip.style.top = `${Math.max(18, (p.y / h) * 100)}%`;
+          tip.style.left = `${Math.min(68, Math.max(18, (p.x / w) * 100))}%`;
+          tip.style.top = `${Math.max(22, (p.y / h) * 100)}%`;
           tip.innerHTML = `<small>${escapeHtml(p.label)}</small>${p.val} views · ${p.events} events`;
         }
       });
