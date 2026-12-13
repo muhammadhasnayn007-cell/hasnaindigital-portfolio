@@ -1,7 +1,8 @@
 const crypto = require('crypto');
 const { createClient } = require('@supabase/supabase-js');
 const { getSupabaseAdmin } = require('../lib/supabase-server');
-const { getClientIp, checkRateLimit, createBoundedTtlCache, isValidEmail, isAllowedExternalUrl } = require('../lib/security');
+const { getClientIp, checkRateLimit, createBoundedTtlCache, isValidEmail, isAllowedExternalUrl, escapeHtml, redactSecrets } = require('../lib/security');
+const mailer = require('../lib/mailer');
 const {
   verifyTotpCode,
   verifyAndConsumeRecoveryCode,
@@ -124,10 +125,54 @@ module.exports = async function handler(req, res) {
     const safeSiteUrl = isAllowedExternalUrl(rawSiteUrl) ? rawSiteUrl : 'https://hasnaindigital-portfolio.vercel.app';
     const redirectTo = `${safeSiteUrl}/reset-password.html`;
 
+    const authorizedOwnerEmail = String(
+      process.env.ADMIN_OWNER_EMAIL || process.env.CONTACT_EMAIL || 'muhammadhasnayn007@gmail.com'
+    ).trim().toLowerCase();
+
     try {
-      await client().auth.resetPasswordForEmail(recoveryEmail, { redirectTo });
+      if (recoveryEmail === authorizedOwnerEmail) {
+        let actionLink = '';
+        try {
+          const adminClient = getSupabaseAdmin();
+          const { data: linkData, error: linkErr } = await adminClient.auth.admin.generateLink({
+            type: 'recovery',
+            email: recoveryEmail,
+            options: { redirectTo }
+          });
+          if (linkErr) throw linkErr;
+          actionLink = linkData?.properties?.action_link || '';
+        } catch (genErr) {
+          console.warn('[v0] Admin generateLink recovery fallback:', redactSecrets(genErr.message || ''));
+        }
+
+        if (actionLink) {
+          const safeLink = escapeHtml(actionLink);
+          await mailer.sendEmail({
+            to: recoveryEmail,
+            subject: 'Reset Your Admin Password | HXSN Digital Technologies',
+            html: `
+              <div style="background:#080808;color:#FFFFFF;font-family:Arial,sans-serif;padding:28px;border-radius:12px;max-width:600px;margin:0 auto;border:1px solid #29292E;">
+                <h2 style="margin:0 0 12px;color:#FFFFFF;">Admin Password Recovery</h2>
+                <p style="margin:0 0 18px;color:#B4B4BD;line-height:1.6;">A password reset was requested for your HXSN Command Center administrator account. Click the secure, single-use link below to set a new password:</p>
+                <p style="margin:0 0 22px;">
+                  <a href="${safeLink}" style="display:inline-block;background:#2563EB;color:#FFFFFF;text-decoration:none;padding:12px 22px;border-radius:8px;font-weight:700;">Reset Admin Password</a>
+                </p>
+                <p style="margin:0;color:#8E8E98;font-size:12px;">If you did not request this, you can safely ignore this email. Your existing password and 2FA remain unchanged.</p>
+              </div>
+            `,
+            text: `Admin Password Recovery - HXSN Digital Technologies\n\nOpen this secure single-use link to reset your password:\n${actionLink}\n\nIf you did not request this, you can safely ignore this email.`,
+            preferSmtp: true,
+            timeoutMs: 8000
+          });
+        } else {
+          const { error: resetErr } = await client().auth.resetPasswordForEmail(recoveryEmail, { redirectTo });
+          if (resetErr) {
+            console.warn('[v0] Password recovery dispatch warning:', redactSecrets(resetErr.message || ''));
+          }
+        }
+      }
     } catch (err) {
-      console.warn('[v0] Password recovery dispatch warning:', err.message);
+      console.warn('[v0] Password recovery dispatch warning:', redactSecrets(err.message || ''));
     }
     void recordSecurityEvent({
       category: 'admin_account_event',
