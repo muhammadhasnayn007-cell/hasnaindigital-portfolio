@@ -237,8 +237,8 @@ a { color: inherit; }
 
 /* ==================== SHELL & SIDEBAR ==================== */
 .cmd-shell {
-  position: relative; z-index: 1; display: flex; gap: 18px;
-  min-height: 100vh; padding: 14px 18px 18px; max-width: 1680px; margin: 0 auto;
+  position: relative; z-index: 1; display: flex; gap: 16px;
+  min-height: 100vh; width: 100%; max-width: 100%; padding: 12px 14px 16px; margin: 0;
 }
 .cmd-sidebar {
   width: 72px; flex-shrink: 0; background: rgba(255, 255, 255, 0.024);
