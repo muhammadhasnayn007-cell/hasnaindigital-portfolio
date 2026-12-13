@@ -26,6 +26,7 @@ const { handleChatInteraction } = require('./lib/ai');
 const contactHandler = require('./lib/api/contact');
 const contactRetryHandler = require('./lib/api/contact-retry');
 const resendWebhookHandler = require('./lib/api/resend-webhook');
+const healthHandler = require('./lib/api/health');
 const analyticsHandler = require('./api/analytics');
 const adminAuthHandler = require('./api/admin-auth');
 const adminInquiriesHandler = require('./api/admin-inquiries');
@@ -199,15 +200,7 @@ app.get('/api/newsletter/confirm', newsletterConfirmHandler);
 app.get('/api/newsletter/unsubscribe', newsletterUnsubscribeHandler);
 app.get('/api/admin-newsletter', adminNewsletterHandler);
 app.post('/api/admin-chat', adminChatHandler);
-app.get('/api/health', (req, res) => {
-  res.status(200).json({
-    status: 'ok',
-    service: 'portfolio-api',
-    brand: knowledge.brand.name,
-    availability: process.env.AVAILABILITY_STATUS || knowledge.brand.availability || 'Available for Projects',
-    timestamp: new Date().toISOString()
-  });
-});
+app.get('/api/health', healthHandler);
 
 // Firebase Client Configuration Endpoint
 app.get('/api/firebase-config', (req, res) => {
