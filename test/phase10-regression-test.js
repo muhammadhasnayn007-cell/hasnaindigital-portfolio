@@ -84,9 +84,10 @@ for (const htmlFile of [...publicPages, '404.html', 'admin.html']) {
 }
 for (const page of publicPages) {
   const html = fs.readFileSync(page, 'utf8');
-  assert(html.includes('/images/brand-logo-320.png?v=20261213b'), `${page} must use updated PNG brand logo`);
+  assert(html.includes('/images/brand-monogram-128.png?v=20261213c'), `${page} must use circular monogram brand logo`);
+  assert(html.includes('class="brand-title">HXSN</span>') && html.includes('class="brand-sub">DIGITAL TECHNOLOGIES</span>'), `${page} must render HXSN DIGITAL TECHNOLOGIES lockup`);
   assert(html.includes('alt="HXSN Digital Technologies"'), `${page} must have alt="HXSN Digital Technologies"`);
-  assert(!html.includes('/images/brand-logo-320.webp'), `${page} must not reference outdated webp brand logo`);
+  assert(!html.includes('/images/brand-logo-320.webp') && !html.includes('/images/brand-logo-320.png'), `${page} must not reference outdated rectangular brand logo`);
 }
 console.log('✓ [PASS] Regression: All 7 favicon/manifest assets and 8 HTML pages verified');
 
