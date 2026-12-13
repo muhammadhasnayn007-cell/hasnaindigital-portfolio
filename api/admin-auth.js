@@ -8,6 +8,12 @@ const {
   verifyAndConsumeRecoveryCode,
   createMfaProofToken,
   verifyMfaProofToken,
+  SLIDING_IDLE_SECONDS,
+  ADMIN_SESSION_COOKIE,
+  parseCookies,
+  createAdminSessionCookieValue,
+  verifyAdminSessionCookieValue,
+  buildAdminSessionCookieHeader,
   recordSecurityEvent
 } = require('../lib/security-monitor');
 
@@ -100,6 +106,7 @@ module.exports = async function handler(req, res) {
         await admin.auth.admin.signOut(token).catch(() => {});
       } catch {}
     }
+    res.setHeader('Set-Cookie', buildAdminSessionCookieHeader('', req, 0));
     void recordSecurityEvent({
       category: 'admin_account_event',
       severity: 'low',
@@ -107,6 +114,73 @@ module.exports = async function handler(req, res) {
       metadata: { ip }
     });
     return res.status(200).json({ success: true, loggedOut: true });
+  }
+
+  if (req.body?.action === 'session') {
+    const cookies = parseCookies(req.headers?.cookie || '');
+    const sessionData = verifyAdminSessionCookieValue(cookies[ADMIN_SESSION_COOKIE]);
+    if (!sessionData) {
+      res.setHeader('Set-Cookie', buildAdminSessionCookieHeader('', req, 0));
+      return res.status(401).json({ success: false, error: 'No active administrator session.' });
+    }
+
+    const totpSecret = String(process.env.ADMIN_TOTP_SECRET || '').trim();
+    if (totpSecret && !verifyMfaProofToken(sessionData.mfa, sessionData.uid)) {
+      res.setHeader('Set-Cookie', buildAdminSessionCookieHeader('', req, 0));
+      return res.status(401).json({ success: false, error: 'MFA session expired. Please sign in again.' });
+    }
+
+    try {
+      const authClient = client();
+      const { data: refreshed, error: refreshError } = await authClient.auth.refreshSession({
+        refresh_token: sessionData.rt
+      });
+      const user = refreshed?.user;
+      const session = refreshed?.session;
+      if (
+        refreshError ||
+        !session?.access_token ||
+        user?.id !== sessionData.uid ||
+        user?.app_metadata?.role !== 'admin' ||
+        revokedTokenCache.has(session.access_token)
+      ) {
+        res.setHeader('Set-Cookie', buildAdminSessionCookieHeader('', req, 0));
+        return res.status(401).json({ success: false, error: 'Administrator session expired. Please sign in again.' });
+      }
+
+      const nowSec = Math.floor(Date.now() / 1000);
+      const slidingExpiresAt = nowSec + SLIDING_IDLE_SECONDS;
+      const mfaToken = totpSecret ? createMfaProofToken(user.id, slidingExpiresAt) : null;
+      const nextRefreshToken = session.refresh_token || sessionData.rt;
+      const cookieVal = createAdminSessionCookieValue({
+        uid: user.id,
+        rt: nextRefreshToken,
+        mfa: mfaToken || '',
+        iat: nowSec,
+        exp: slidingExpiresAt
+      });
+      res.setHeader('Set-Cookie', buildAdminSessionCookieHeader(cookieVal, req, SLIDING_IDLE_SECONDS));
+
+      activeAdminSessions.set(user.id, {
+        email: user.email,
+        expiresAt: slidingExpiresAt,
+        signedInAt: activeAdminSessions.get(user.id)?.signedInAt || new Date().toISOString(),
+        lastActivityAt: new Date().toISOString(),
+        twoFactorVerified: Boolean(totpSecret)
+      });
+
+      return res.status(200).json({
+        success: true,
+        accessToken: session.access_token,
+        mfaToken,
+        expiresAt: session.expires_at || nowSec + 3600,
+        slidingExpiresAt,
+        user: { email: user.email }
+      });
+    } catch (err) {
+      console.error('[v0] Admin session refresh failed:', err.message);
+      return res.status(500).json({ success: false, error: 'Administrator session service is temporarily unavailable.' });
+    }
   }
 
   if (req.body?.action === 'forgot-password') {
@@ -401,12 +475,25 @@ module.exports = async function handler(req, res) {
     }
 
     failedLoginTracker.delete(ip);
-    const expiresAt = data.session.expires_at || Math.floor(Date.now() / 1000) + 3600;
-    const mfaToken = totpSecret ? createMfaProofToken(data.user.id, expiresAt) : null;
+    const nowSec = Math.floor(Date.now() / 1000);
+    const expiresAt = data.session.expires_at || nowSec + 3600;
+    const slidingExpiresAt = nowSec + SLIDING_IDLE_SECONDS;
+    const mfaToken = totpSecret ? createMfaProofToken(data.user.id, slidingExpiresAt) : null;
+    if (data.session.refresh_token) {
+      const cookieVal = createAdminSessionCookieValue({
+        uid: data.user.id,
+        rt: data.session.refresh_token,
+        mfa: mfaToken || '',
+        iat: nowSec,
+        exp: slidingExpiresAt
+      });
+      res.setHeader('Set-Cookie', buildAdminSessionCookieHeader(cookieVal, req, SLIDING_IDLE_SECONDS));
+    }
     activeAdminSessions.set(data.user.id, {
       email: data.user.email,
-      expiresAt,
+      expiresAt: slidingExpiresAt,
       signedInAt: new Date().toISOString(),
+      lastActivityAt: new Date().toISOString(),
       twoFactorVerified: Boolean(totpSecret)
     });
 
@@ -425,6 +512,7 @@ module.exports = async function handler(req, res) {
       accessToken: data.session.access_token,
       mfaToken,
       expiresAt,
+      slidingExpiresAt,
       usedRecoveryCode,
       user: { email: data.user.email }
     });

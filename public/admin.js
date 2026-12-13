@@ -29,6 +29,7 @@
     enqStatus: '',
     selectedInquiry: null,
     pollTimer: null,
+    lastSessionSlideAt: 0,
     theme: localStorage.getItem('hxsn_cmd_theme') || 'dark'
   };
 
@@ -103,13 +104,49 @@
   }
 
   /* ==================== AUTH & LOGIN ==================== */
+  let sessionRefreshPromise = null;
+
+  async function restoreAdminSession() {
+    if (sessionRefreshPromise) return sessionRefreshPromise;
+    sessionRefreshPromise = (async () => {
+      try {
+        const res = await fetch('/api/admin-auth', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'session' })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success || !data.accessToken) return false;
+        state.token = data.accessToken;
+        state.mfaToken = data.mfaToken || '';
+        state.lastSessionSlideAt = Date.now();
+        sessionStorage.setItem('hxsn_admin_token', state.token);
+        if (state.mfaToken) sessionStorage.setItem('hxsn_admin_mfa', state.mfaToken);
+        else sessionStorage.removeItem('hxsn_admin_mfa');
+        return true;
+      } catch {
+        return false;
+      } finally {
+        sessionRefreshPromise = null;
+      }
+    })();
+    return sessionRefreshPromise;
+  }
+
   function showWorkspace() {
     $('#loginStage').hidden = true;
     $('#cmdShell').hidden = false;
+    if (!state.lastSessionSlideAt) state.lastSessionSlideAt = Date.now();
     loadAllData();
     if (!state.pollTimer) {
-      state.pollTimer = setInterval(() => {
-        if (state.token && document.visibilityState === 'visible') loadAllData();
+      state.pollTimer = setInterval(async () => {
+        if (state.token && document.visibilityState === 'visible') {
+          if (Date.now() - state.lastSessionSlideAt > 15 * 60 * 1000) {
+            await restoreAdminSession();
+          }
+          loadAllData();
+        }
       }, 30000);
     }
   }
@@ -119,6 +156,7 @@
     sessionStorage.removeItem('hxsn_admin_mfa');
     state.token = '';
     state.mfaToken = '';
+    state.lastSessionSlideAt = 0;
     if (state.pollTimer) { clearInterval(state.pollTimer); state.pollTimer = null; }
     $('#cmdShell').hidden = true;
     $('#loginStage').hidden = false;
@@ -126,9 +164,20 @@
   }
 
   async function apiJson(url, opts = {}) {
-    const res = await fetch(url, { ...opts, headers: authHeaders(opts.headers || {}) });
+    const { _retriedSession, ...fetchOpts } = opts;
+    const res = await fetch(url, {
+      ...fetchOpts,
+      credentials: 'same-origin',
+      headers: authHeaders(fetchOpts.headers || {})
+    });
     const data = await res.json().catch(() => ({}));
     if (res.status === 401) {
+      if (!_retriedSession) {
+        const restored = await restoreAdminSession();
+        if (restored) {
+          return apiJson(url, { ...fetchOpts, _retriedSession: true });
+        }
+      }
       showLogin(data.error || 'Session expired. Please sign in again.');
       throw new Error(data.error || 'Unauthorized');
     }
@@ -1476,6 +1525,7 @@
       try {
         await fetch('/api/admin-auth', {
           method: 'POST',
+          credentials: 'same-origin',
           headers: authHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({ action: 'logout' })
         });
@@ -1548,6 +1598,7 @@
       try {
         const res = await fetch('/api/admin-auth', {
           method: 'POST',
+          credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
           signal: controller.signal
@@ -1631,6 +1682,7 @@
       pendingMfaCreds = null;
       state.token = data.accessToken;
       state.mfaToken = data.mfaToken || '';
+      state.lastSessionSlideAt = Date.now();
       sessionStorage.setItem('hxsn_admin_token', state.token);
       if (state.mfaToken) sessionStorage.setItem('hxsn_admin_mfa', state.mfaToken);
       else sessionStorage.removeItem('hxsn_admin_mfa');
@@ -1771,5 +1823,12 @@
   }
 
   bindGlobalEvents();
-  if (state.token) showWorkspace();
+  (async () => {
+    if (state.token) {
+      showWorkspace();
+      return;
+    }
+    const restored = await restoreAdminSession();
+    if (restored) showWorkspace();
+  })();
 })();

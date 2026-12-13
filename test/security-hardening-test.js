@@ -1,6 +1,6 @@
 const assert = require('assert');
 const { applyCors, isAllowedExternalUrl, createBoundedTtlCache, parseRequestBody, validateAttachmentDataUrl, redactSecrets } = require('../lib/security');
-const { verifyTotpCode, generateTotpCode, hashRecoveryCode, verifyAndConsumeRecoveryCode, createMfaProofToken, verifyMfaProofToken, recordSecurityEvent, getRecentSecurityEvents } = require('../lib/security-monitor');
+const { verifyTotpCode, generateTotpCode, hashRecoveryCode, verifyAndConsumeRecoveryCode, createMfaProofToken, verifyMfaProofToken, SLIDING_IDLE_SECONDS, createAdminSessionCookieValue, verifyAdminSessionCookieValue, parseCookies, recordSecurityEvent, getRecentSecurityEvents } = require('../lib/security-monitor');
 
 function response() { return { headers: {}, setHeader(key, value) { this.headers[key] = value; } }; }
 
@@ -162,6 +162,27 @@ assert.strictEqual(verifyTotpCode(totpSecret, '000000', nowMs), false);
   } finally {
     fs.rmSync(tmpBackupDir, { recursive: true, force: true });
   }
+
+  // 21-day sliding session cookie & unauthenticated session rejection
+  assert.strictEqual(SLIDING_IDLE_SECONDS, 21 * 24 * 60 * 60);
+  const nowSec = 1797180000;
+  const sessionCookie = createAdminSessionCookieValue({
+    uid: 'admin-uid-1',
+    rt: 'refresh-tok-abc',
+    mfa: createMfaProofToken('admin-uid-1', nowSec + SLIDING_IDLE_SECONDS),
+    iat: nowSec,
+    exp: nowSec + SLIDING_IDLE_SECONDS
+  });
+  assert.ok(verifyAdminSessionCookieValue(sessionCookie, nowSec + 100));
+  assert.strictEqual(verifyAdminSessionCookieValue(sessionCookie + 'x', nowSec + 100), null);
+  assert.strictEqual(verifyAdminSessionCookieValue(sessionCookie, nowSec + SLIDING_IDLE_SECONDS + 1), null);
+  const parsedCookies = parseCookies(`hxsn_admin_session=${encodeURIComponent(sessionCookie)}; other=1`);
+  assert.strictEqual(parsedCookies.hxsn_admin_session, sessionCookie);
+
+  const noCookieSession = makeMockRes();
+  await adminAuthHandler({ method: 'POST', headers: { 'x-forwarded-for': '198.51.100.11' }, body: { action: 'session' } }, noCookieSession);
+  assert.strictEqual(noCookieSession.statusCode, 401);
+  assert.ok(String(noCookieSession.headers['Set-Cookie'] || '').includes('Max-Age=0'));
 
   console.log('Security hardening regression tests passed');
 })().catch((err) => {
