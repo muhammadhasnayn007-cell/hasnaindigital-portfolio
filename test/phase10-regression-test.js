@@ -60,4 +60,28 @@ console.log('✓ [PASS] Regression: Mobile privacy-settings position & duplicate
 assert(aiJs.includes('timeoutMs: 3500') && mailerJs.includes('timeoutMs = 10000'), 'Lead alert must pass timeoutMs into sendEmail AbortSignal');
 console.log('✓ [PASS] Regression: Serverless lead alert bounded timeoutMs');
 
+// 8. Circular favicon assets, manifest & head tags across all HTML pages
+const requiredFaviconFiles = [
+  'favicon.ico',
+  'favicon-16x16.png',
+  'favicon-32x32.png',
+  'apple-touch-icon.png',
+  'android-chrome-192x192.png',
+  'android-chrome-512x512.png',
+  'site.webmanifest'
+];
+for (const f of requiredFaviconFiles) {
+  assert(fs.existsSync(f), `Missing required favicon/manifest asset: ${f}`);
+}
+for (const htmlFile of [...publicPages, '404.html', 'admin.html']) {
+  const html = fs.readFileSync(htmlFile, 'utf8');
+  assert(html.includes('/favicon.ico?v=20261213'), `${htmlFile} must reference /favicon.ico?v=20261213`);
+  assert(html.includes('/favicon-32x32.png?v=20261213'), `${htmlFile} must reference /favicon-32x32.png?v=20261213`);
+  assert(html.includes('/favicon-16x16.png?v=20261213'), `${htmlFile} must reference /favicon-16x16.png?v=20261213`);
+  assert(html.includes('/apple-touch-icon.png?v=20261213'), `${htmlFile} must reference /apple-touch-icon.png?v=20261213`);
+  assert(html.includes('/site.webmanifest?v=20261213'), `${htmlFile} must reference /site.webmanifest?v=20261213`);
+  assert(!html.includes('/images/favicon.svg') && !html.includes('/images/favicon-neon-hxn.png') && !html.includes('vercel-storage.com'), `${htmlFile} must not reference outdated favicons`);
+}
+console.log('✓ [PASS] Regression: All 7 favicon/manifest assets and 8 HTML pages verified');
+
 console.log('ALL PHASE 10 REGRESSION CHECKS PASSED!');
