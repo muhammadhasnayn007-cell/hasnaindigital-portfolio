@@ -75,12 +75,18 @@ for (const f of requiredFaviconFiles) {
 }
 for (const htmlFile of [...publicPages, '404.html', 'admin.html']) {
   const html = fs.readFileSync(htmlFile, 'utf8');
-  assert(html.includes('/favicon.ico?v=20261213'), `${htmlFile} must reference /favicon.ico?v=20261213`);
-  assert(html.includes('/favicon-32x32.png?v=20261213'), `${htmlFile} must reference /favicon-32x32.png?v=20261213`);
-  assert(html.includes('/favicon-16x16.png?v=20261213'), `${htmlFile} must reference /favicon-16x16.png?v=20261213`);
-  assert(html.includes('/apple-touch-icon.png?v=20261213'), `${htmlFile} must reference /apple-touch-icon.png?v=20261213`);
-  assert(html.includes('/site.webmanifest?v=20261213'), `${htmlFile} must reference /site.webmanifest?v=20261213`);
+  assert(html.includes('/favicon.ico?v=20261213b'), `${htmlFile} must reference /favicon.ico?v=20261213b`);
+  assert(html.includes('/favicon-32x32.png?v=20261213b'), `${htmlFile} must reference /favicon-32x32.png?v=20261213b`);
+  assert(html.includes('/favicon-16x16.png?v=20261213b'), `${htmlFile} must reference /favicon-16x16.png?v=20261213b`);
+  assert(html.includes('/apple-touch-icon.png?v=20261213b'), `${htmlFile} must reference /apple-touch-icon.png?v=20261213b`);
+  assert(html.includes('/site.webmanifest?v=20261213b'), `${htmlFile} must reference /site.webmanifest?v=20261213b`);
   assert(!html.includes('/images/favicon.svg') && !html.includes('/images/favicon-neon-hxn.png') && !html.includes('vercel-storage.com'), `${htmlFile} must not reference outdated favicons`);
+}
+for (const page of publicPages) {
+  const html = fs.readFileSync(page, 'utf8');
+  assert(html.includes('/images/brand-logo-320.png?v=20261213b'), `${page} must use updated PNG brand logo`);
+  assert(html.includes('alt="HXSN Digital Technologies"'), `${page} must have alt="HXSN Digital Technologies"`);
+  assert(!html.includes('/images/brand-logo-320.webp'), `${page} must not reference outdated webp brand logo`);
 }
 console.log('✓ [PASS] Regression: All 7 favicon/manifest assets and 8 HTML pages verified');
 
