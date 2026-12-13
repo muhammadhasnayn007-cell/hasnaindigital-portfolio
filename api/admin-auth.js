@@ -259,9 +259,10 @@ module.exports = async function handler(req, res) {
             summary: 'Duplicate admin registration blocked: authorized administrator account already exists.',
             metadata: { ip }
           });
-          return res.status(403).json({
+          return res.status(409).json({
             success: false,
-            error: 'Authorized administrator account already exists. Additional admin registrations are disabled.'
+            accountExists: true,
+            error: 'An administrator account for this email already exists. Please sign in or reset your password.'
           });
         }
       }
@@ -299,7 +300,7 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({
         success: true,
         requiresEmailVerification: true,
-        message: 'Registration received. Please verify your email address, then await administrator approval before signing in.'
+        message: 'Account created successfully. Please check your email to verify ownership, then sign in.'
       });
     } catch (err) {
       console.error('[v0] Admin signup failed:', err.message);

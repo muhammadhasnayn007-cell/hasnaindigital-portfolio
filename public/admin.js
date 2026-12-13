@@ -1542,59 +1542,86 @@
     $('#forgotToggleBtn')?.addEventListener('click', () => { pendingMfaCreds = null; setAuthMode('forgot'); });
     $('#forgotCancelBtn')?.addEventListener('click', () => { pendingMfaCreds = null; setAuthMode('login'); });
 
+    const authFetch = async (payload, timeoutMs = 15000) => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch('/api/admin-auth', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          signal: controller.signal
+        });
+        const data = await res.json().catch(() => ({}));
+        return { res, data };
+      } finally {
+        clearTimeout(timer);
+      }
+    };
+
     $('#signupForm')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const fb = $('#signupFeedback');
       const btn = $('#signupSubmitBtn');
+      if (btn.disabled) return;
+      const origText = btn.textContent;
       fb.className = 'form-feedback';
       fb.textContent = 'Submitting registration…';
       btn.disabled = true;
+      btn.textContent = 'CREATING…';
       try {
         const raw = Object.fromEntries(new FormData(e.target));
-        const res = await fetch('/api/admin-auth', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'signup', ...raw })
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          fb.textContent = data.error || 'Unable to register account.';
+        const { res, data } = await authFetch({ action: 'signup', ...raw }, 15000);
+        if (!res.ok || !data.success) {
+          if (data.accountExists) {
+            fb.innerHTML = `${escapeHtml(data.error || 'Account already exists.')} <button type="button" id="fbGoLoginBtn" class="login-text-link" style="display:inline;margin-left:6px;">Go to Log in ›</button>`;
+            $('#fbGoLoginBtn')?.addEventListener('click', () => {
+              const em = String(raw.email || '').trim();
+              setAuthMode('login');
+              if ($('#loginEmail') && em) $('#loginEmail').value = em;
+            });
+          } else {
+            fb.textContent = data.error || 'Unable to register account.';
+          }
           return;
         }
         const registeredEmail = String(raw.email || '').trim();
         e.target.reset();
+        const sp = $('#signupPassword');
+        if (sp) sp.type = 'password';
         setAuthMode('login');
         if ($('#loginEmail') && registeredEmail) $('#loginEmail').value = registeredEmail;
         const loginFb = $('#loginFeedback');
         if (loginFb) {
           loginFb.className = 'form-feedback is-ok';
-          loginFb.textContent = data.message || 'Registration received. Verify your email, then sign in.';
+          loginFb.textContent = data.message || 'Account created successfully.';
         }
-      } catch {
-        fb.textContent = 'Network error. Please try again.';
+      } catch (err) {
+        fb.textContent = err?.name === 'AbortError'
+          ? 'Request timed out after 15 seconds. Please try again.'
+          : 'Network error. Please check your connection and try again.';
       } finally {
         btn.disabled = false;
+        btn.textContent = origText;
       }
     });
     $('#forgotForm')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const fb = $('#forgotFeedback');
       const btn = e.target.querySelector('button[type="submit"]');
+      if (btn?.disabled) return;
       fb.className = 'form-feedback';
       fb.textContent = 'Sending recovery request…';
       if (btn) btn.disabled = true;
       try {
         const email = new FormData(e.target).get('email');
-        const res = await fetch('/api/admin-auth', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'forgot-password', email })
-        });
-        const data = await res.json().catch(() => ({}));
+        const { res, data } = await authFetch({ action: 'forgot-password', email }, 15000);
         if (res.ok) fb.classList.add('is-ok');
         fb.textContent = data.message || data.error || 'If that email is registered, a recovery link has been sent.';
-      } catch {
-        fb.textContent = 'Network error. Please try again.';
+      } catch (err) {
+        fb.textContent = err?.name === 'AbortError'
+          ? 'Request timed out after 15 seconds. Please try again.'
+          : 'Network error. Please try again.';
       } finally {
         if (btn) btn.disabled = false;
       }
@@ -1614,18 +1641,14 @@
       e.preventDefault();
       const fb = $('#loginFeedback');
       const btn = $('#loginSubmitBtn');
+      if (btn.disabled) return;
       fb.className = 'form-feedback';
       fb.textContent = '';
       btn.disabled = true;
       btn.textContent = 'VERIFYING…';
       try {
         const rawForm = Object.fromEntries(new FormData(e.target));
-        const res = await fetch('/api/admin-auth', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: rawForm.email, password: rawForm.password })
-        });
-        const data = await res.json().catch(() => ({}));
+        const { res, data } = await authFetch({ email: rawForm.email, password: rawForm.password }, 15000);
         if (data.requires2FA) {
           pendingMfaCreds = { email: String(rawForm.email || ''), password: String(rawForm.password || '') };
           setAuthMode('mfa');
@@ -1642,8 +1665,10 @@
           return;
         }
         completeAdminLogin(data);
-      } catch {
-        fb.textContent = 'Network error. Please try again.';
+      } catch (err) {
+        fb.textContent = err?.name === 'AbortError'
+          ? 'Request timed out after 15 seconds. Please try again.'
+          : 'Network error. Please try again.';
       } finally {
         btn.disabled = false;
         btn.textContent = 'SIGN IN';
@@ -1658,30 +1683,28 @@
       }
       const fb = $('#mfaFeedback');
       const btn = $('#mfaSubmitBtn');
+      if (btn.disabled) return;
       fb.className = 'form-feedback';
       fb.textContent = '';
       btn.disabled = true;
       btn.textContent = 'VERIFYING…';
       try {
         const mfaVal = String(new FormData(e.target).get('mfaInput') || '').trim();
-        const res = await fetch('/api/admin-auth', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            ...pendingMfaCreds,
-            totpCode: /^\d{6}$/.test(mfaVal) ? mfaVal : '',
-            recoveryCode: mfaVal && !/^\d{6}$/.test(mfaVal) ? mfaVal : ''
-          })
-        });
-        const data = await res.json().catch(() => ({}));
+        const { res, data } = await authFetch({
+          ...pendingMfaCreds,
+          totpCode: /^\d{6}$/.test(mfaVal) ? mfaVal : '',
+          recoveryCode: mfaVal && !/^\d{6}$/.test(mfaVal) ? mfaVal : ''
+        }, 15000);
         if (!res.ok || !data.success) {
           fb.textContent = data.error || 'Invalid 2FA or recovery code.';
           return;
         }
         e.target.reset();
         completeAdminLogin(data);
-      } catch {
-        fb.textContent = 'Network error. Please try again.';
+      } catch (err) {
+        fb.textContent = err?.name === 'AbortError'
+          ? 'Request timed out after 15 seconds. Please try again.'
+          : 'Network error. Please try again.';
       } finally {
         btn.disabled = false;
         btn.textContent = 'VERIFY & SIGN IN';
