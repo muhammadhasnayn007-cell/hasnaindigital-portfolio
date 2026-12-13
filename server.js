@@ -94,7 +94,10 @@ app.use((req, res, next) => {
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   if (process.env.NODE_ENV === 'production') res.setHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
-  if (req.path === '/admin.html') res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  if (req.path === '/admin.html' || req.path === '/reset-password.html') {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    res.setHeader('Cache-Control', 'no-store');
+  }
   if (req.path.startsWith('/api/admin')) res.setHeader('Cache-Control', 'no-store');
   next();
 });

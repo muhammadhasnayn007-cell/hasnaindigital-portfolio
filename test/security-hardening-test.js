@@ -93,6 +93,26 @@ assert.strictEqual(verifyTotpCode(totpSecret, '000000', nowMs), false);
   await adminSecurityHandler({ method: 'GET', headers: {} }, unauthRes);
   assert.strictEqual(unauthRes.statusCode, 401);
 
+  // Admin forgot-password & complete-recovery guards (non-enumerating, rate-limited, no auth bypass)
+  const adminAuthHandler = require('../api/admin-auth');
+  const makeMockRes = () => ({ statusCode: 200, headers: {}, body: null, setHeader(k, v) { this.headers[k] = v; }, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } });
+  const badForgot = makeMockRes();
+  await adminAuthHandler({ method: 'POST', headers: { 'x-forwarded-for': '198.51.100.5' }, body: { action: 'forgot-password', email: 'not-an-email' } }, badForgot);
+  assert.strictEqual(badForgot.statusCode, 400);
+
+  const okForgot = makeMockRes();
+  await adminAuthHandler({ method: 'POST', headers: { 'x-forwarded-for': '198.51.100.5' }, body: { action: 'forgot-password', email: 'unknown@example.com' } }, okForgot);
+  assert.strictEqual(okForgot.statusCode, 200);
+  assert.ok(String(okForgot.body.message).includes('If that email is registered'));
+
+  const missingTokenReset = makeMockRes();
+  await adminAuthHandler({ method: 'POST', headers: {}, body: { action: 'complete-recovery', newPassword: 'NewStrongPassword123!' } }, missingTokenReset);
+  assert.strictEqual(missingTokenReset.statusCode, 400);
+
+  const shortPassReset = makeMockRes();
+  await adminAuthHandler({ method: 'POST', headers: {}, body: { action: 'complete-recovery', accessToken: 'fake-token', newPassword: 'short' } }, shortPassReset);
+  assert.strictEqual(shortPassReset.statusCode, 400);
+
   // Encrypted backup & isolated restore verification
   const tmpBackupDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hxsn-bak-test-'));
   try {

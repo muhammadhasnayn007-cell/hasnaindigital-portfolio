@@ -1,5 +1,5 @@
 const { createClient } = require('@supabase/supabase-js');
-const { getClientIp, checkRateLimit, createBoundedTtlCache } = require('../lib/security');
+const { getClientIp, checkRateLimit, createBoundedTtlCache, isValidEmail, isAllowedExternalUrl } = require('../lib/security');
 const {
   verifyTotpCode,
   verifyAndConsumeRecoveryCode,
@@ -104,6 +104,103 @@ module.exports = async function handler(req, res) {
       metadata: { ip }
     });
     return res.status(200).json({ success: true, loggedOut: true });
+  }
+
+  if (req.body?.action === 'forgot-password') {
+    const forgotRate = checkRateLimit(`${ip}:admin-forgot`, 3, 900000);
+    if (!forgotRate.allowed) {
+      return res.status(429).json({
+        success: false,
+        error: 'Too many password recovery requests. Please wait 15 minutes before trying again.'
+      });
+    }
+    const recoveryEmail = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    if (!recoveryEmail || !isValidEmail(recoveryEmail)) {
+      return res.status(400).json({ success: false, error: 'Please provide a valid email address.' });
+    }
+    const rawSiteUrl = String(process.env.SITE_URL || 'https://hasnaindigital-portfolio.vercel.app').trim().replace(/\/$/, '');
+    const safeSiteUrl = isAllowedExternalUrl(rawSiteUrl) ? rawSiteUrl : 'https://hasnaindigital-portfolio.vercel.app';
+    const redirectTo = `${safeSiteUrl}/reset-password.html`;
+
+    try {
+      await client().auth.resetPasswordForEmail(recoveryEmail, { redirectTo });
+    } catch (err) {
+      console.warn('[v0] Password recovery dispatch warning:', err.message);
+    }
+    void recordSecurityEvent({
+      category: 'admin_account_event',
+      severity: 'low',
+      summary: 'Administrator password recovery link requested.',
+      metadata: { ip }
+    });
+    return res.status(200).json({
+      success: true,
+      message: 'If that email is registered, a password recovery link has been sent. Please check your inbox.'
+    });
+  }
+
+  if (req.body?.action === 'complete-recovery') {
+    const resetRate = checkRateLimit(`${ip}:admin-reset`, 5, 900000);
+    if (!resetRate.allowed) {
+      return res.status(429).json({
+        success: false,
+        error: 'Too many password reset attempts. Please wait 15 minutes before trying again.'
+      });
+    }
+    const recoveryAccessToken = typeof req.body?.accessToken === 'string' ? req.body.accessToken.trim() : '';
+    const tokenHash = typeof req.body?.tokenHash === 'string' ? req.body.tokenHash.trim() : '';
+    const newPassword = typeof req.body?.newPassword === 'string' ? req.body.newPassword : '';
+    if (!recoveryAccessToken && !tokenHash) {
+      return res.status(400).json({ success: false, error: 'Invalid or missing password recovery token.' });
+    }
+    if (newPassword.length < 8 || newPassword.length > 128) {
+      return res.status(400).json({ success: false, error: 'New password must be between 8 and 128 characters.' });
+    }
+
+    try {
+      const admin = require('../lib/supabase-server').getSupabaseAdmin();
+      let recoveredUser = null;
+      if (recoveryAccessToken) {
+        const { data, error } = await admin.auth.getUser(recoveryAccessToken);
+        if (!error && data?.user) recoveredUser = data.user;
+      } else if (tokenHash) {
+        const { data, error } = await client().auth.verifyOtp({ token_hash: tokenHash, type: 'recovery' });
+        if (!error && data?.user) recoveredUser = data.user;
+      }
+
+      if (!recoveredUser || recoveredUser.app_metadata?.role !== 'admin') {
+        void recordSecurityEvent({
+          category: 'suspicious_auth_activity',
+          severity: 'medium',
+          summary: 'Invalid, expired, or non-admin password recovery attempt rejected.',
+          metadata: { ip }
+        });
+        return res.status(401).json({
+          success: false,
+          error: 'This password recovery link is invalid or has expired. Please request a new one.'
+        });
+      }
+
+      const { error: updateErr } = await admin.auth.admin.updateUserById(recoveredUser.id, { password: newPassword });
+      if (updateErr) {
+        return res.status(400).json({ success: false, error: updateErr.message || 'Could not update password.' });
+      }
+      activeAdminSessions.delete(recoveredUser.id);
+      void recordSecurityEvent({
+        category: 'admin_account_event',
+        severity: 'medium',
+        summary: 'Administrator password updated via official recovery flow (2FA and admin privileges preserved).',
+        metadata: { ip, userId: recoveredUser.id },
+        notifyOwner: true
+      });
+      return res.status(200).json({
+        success: true,
+        message: 'Your administrator password has been updated. Please sign in with your new password and 2FA code.'
+      });
+    } catch (err) {
+      console.error('[v0] Complete recovery failed:', err.message);
+      return res.status(500).json({ success: false, error: 'Unable to complete password reset right now.' });
+    }
   }
 
   const rateCheck = checkRateLimit(`${ip}:admin-login`, 8, 300000);
