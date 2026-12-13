@@ -28,6 +28,7 @@ module.exports = async function handler(req, res) {
     res.setHeader('Content-Type', file.type || 'application/octet-stream');
     res.setHeader('Content-Length', buffer.length);
     res.setHeader('Content-Disposition', 'attachment; filename="inquiry-attachment"');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cache-Control', 'private, no-store');
     return res.status(200).send(buffer);
   } catch (error) {

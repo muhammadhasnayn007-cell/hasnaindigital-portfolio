@@ -71,12 +71,27 @@ app.use(express.json({
 app.use(express.urlencoded({ extended: true, limit: '100kb' }));
 
 // Lightweight security headers
+const CSP_POLICY = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://www.gstatic.com https://*.firebaseio.com https://*.googleapis.com",
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self' data:",
+  "img-src 'self' data: https:",
+  "connect-src 'self' https://*.supabase.co https://*.googleapis.com https://*.firebaseio.com https://*.cloudfunctions.net",
+  "frame-ancestors 'self'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "object-src 'none'",
+  'upgrade-insecure-requests'
+].join('; ');
+
 app.use((req, res, next) => {
+  res.setHeader('Content-Security-Policy', CSP_POLICY);
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-  if (process.env.NODE_ENV === 'production') res.setHeader('Strict-Transport-Security', 'max-age=63072000');
+  if (process.env.NODE_ENV === 'production') res.setHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
   if (req.path === '/admin.html') res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   if (req.path.startsWith('/api/admin')) res.setHeader('Cache-Control', 'no-store');
   next();
@@ -236,7 +251,16 @@ app.post('/api/resend-webhook', resendWebhookHandler);
 app.post('/api/chat', async (req, res) => {
   const ip = getClientIp(req);
   const rateCheck = checkRateLimit(`${ip}:chat`, Number(process.env.RATE_LIMIT_CHAT || 25), 60000);
-  if (!rateCheck.allowed) return res.status(429).json({ success: false, error: 'You have sent messages too quickly. Please wait a few seconds before trying again.' });
+  const dailyUserCheck = checkRateLimit(`${ip}:chat_daily`, Number(process.env.RATE_LIMIT_CHAT_DAILY || 150), 86_400_000);
+  const dailyGlobalCheck = checkRateLimit('global:chat_daily', Number(process.env.AI_DAILY_MAX_REQUESTS || 2000), 86_400_000);
+  if (!rateCheck.allowed || !dailyUserCheck.allowed || !dailyGlobalCheck.allowed) {
+    return res.status(429).json({
+      success: false,
+      error: !rateCheck.allowed
+        ? 'You have sent messages too quickly. Please wait a few seconds before trying again.'
+        : 'Daily AI assistant usage limit reached. Please use the Contact Form or try again later.'
+    });
+  }
   const { sessionId, message, history } = req.body || {};
   if (!message || typeof message !== 'string' || message.length > 2000 || !message.trim()) return res.status(400).json({ success: false, error: 'Please provide a message.' });
   if (sessionId !== undefined && (typeof sessionId !== 'string' || sessionId.length > 128 || !/^[a-zA-Z0-9_-]+$/.test(sessionId))) return res.status(400).json({ success: false, error: 'Invalid session.' });
