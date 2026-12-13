@@ -180,10 +180,12 @@ async function run() {
   assert.strictEqual(retrySuccessRes.body.success, true);
   assert.strictEqual(retrySuccessRes.body.inquirySaved, true);
   assert.strictEqual(retrySuccessRes.body.emailSent, true);
-  assert.strictEqual(retrySuccessRes.body.deliveryStatus, 'delivered');
+  assert.strictEqual(retrySuccessRes.body.providerAccepted, true);
+  assert.strictEqual(retrySuccessRes.body.deliveryConfirmed, false);
+  assert.strictEqual(retrySuccessRes.body.deliveryStatus, 'accepted');
   assert.strictEqual(sendAttempts, 2);
   assert.strictEqual(inquiries.size, 1, 'Retry must reuse saved inquiry without creating a duplicate row');
-  console.log('✓ [PASS] Retry Email sends once and verifies delivery for saved inquiry');
+  console.log('✓ [PASS] Retry Email sends once and distinguishes provider acceptance from confirmed delivery');
 
   // 6. Repeated retry on already-delivered inquiry returns 200 without re-sending email
   const repeatRetryRes = createMockRes();
@@ -208,6 +210,95 @@ async function run() {
   assert.strictEqual(duplicateSubmitRes.body.duplicatePrevented, true);
   assert.strictEqual(sendAttempts, 2);
   console.log('✓ [PASS] Duplicate contact submission rejected cleanly (409)');
+
+  // 8. Webhook delivery & bounce events update delivery state accurately
+  const { processResendWebhookEvent } = require('../lib/contact-submission');
+  supabaseServer.updateNotificationDeliveryByProviderId = async (providerId, update) => {
+    for (const [key, row] of deliveries.entries()) {
+      if (row.provider_id === providerId) {
+        const next = { ...row, ...update };
+        deliveries.set(key, next);
+        return next;
+      }
+    }
+    return null;
+  };
+  const providerId = [...deliveries.values()][0].provider_id;
+  const deliveredEvt = await processResendWebhookEvent({
+    type: 'email.delivered',
+    created_at: '2026-12-13T12:00:00Z',
+    data: { email_id: providerId }
+  });
+  assert.strictEqual(deliveredEvt.handled, true);
+  assert.strictEqual(deliveredEvt.status, 'delivered');
+  const bouncedEvt = await processResendWebhookEvent({
+    type: 'email.bounced',
+    data: { email_id: providerId, bounce: { message: 'Mailbox unavailable' } }
+  });
+  assert.strictEqual(bouncedEvt.handled, true);
+  assert.strictEqual(bouncedEvt.status, 'bounced');
+  console.log('✓ [PASS] Webhook events transition accepted -> delivered and bounced states');
+
+  // 9. External confirmation routes directly via SMTP when @resend.dev sandbox is configured
+  const nodemailer = require('nodemailer');
+  const origCreateTransport = nodemailer.createTransport;
+  const origFetch = global.fetch;
+  const origEnv = {
+    RESEND_API_KEY: process.env.RESEND_API_KEY,
+    RESEND_FROM: process.env.RESEND_FROM,
+    CONTACT_EMAIL: process.env.CONTACT_EMAIL,
+    SMTP_HOST: process.env.SMTP_HOST,
+    SMTP_PORT: process.env.SMTP_PORT,
+    SMTP_SECURE: process.env.SMTP_SECURE,
+    SMTP_USER: process.env.SMTP_USER,
+    SMTP_PASS: process.env.SMTP_PASS
+  };
+  let fetchCalled = false;
+  let smtpCalled = false;
+  global.fetch = async () => {
+    fetchCalled = true;
+    throw new Error('Resend must not be called for external confirmation when @resend.dev + SMTP are configured');
+  };
+  nodemailer.createTransport = () => ({
+    sendMail: async (opts) => {
+      smtpCalled = true;
+      assert.strictEqual(opts.to, 'external.client@example.com');
+      return { messageId: '<smtp-direct-test@gmail.com>' };
+    }
+  });
+  process.env.RESEND_API_KEY = 're_test_dummy';
+  process.env.RESEND_FROM = 'HXSN Digital Technologies <onboarding@resend.dev>';
+  process.env.CONTACT_EMAIL = 'owner@example.com';
+  process.env.SMTP_HOST = 'smtp.gmail.com';
+  process.env.SMTP_PORT = '465';
+  process.env.SMTP_SECURE = 'true';
+  process.env.SMTP_USER = 'owner@example.com';
+  process.env.SMTP_PASS = 'app_pass_dummy';
+
+  delete require.cache[require.resolve('../lib/mailer')];
+  const freshMailer = require('../lib/mailer');
+  try {
+    const extRes = await freshMailer.sendClientConfirmationEmail({
+      referenceId: 'INQ-SMTP-TEST',
+      name: 'External Client',
+      email: 'external.client@example.com',
+      subject: 'SEO Audit',
+      service: 'SEO Services',
+      message: 'Need technical SEO audit.'
+    });
+    assert.strictEqual(smtpCalled, true, 'External confirmation should route directly through SMTP');
+    assert.strictEqual(fetchCalled, false, 'Resend sandbox API should be bypassed for external confirmation');
+    assert.strictEqual(extRes.provider, 'smtp');
+    console.log('✓ [PASS] External confirmation routes directly via SMTP when @resend.dev is active');
+  } finally {
+    nodemailer.createTransport = origCreateTransport;
+    global.fetch = origFetch;
+    for (const [k, v] of Object.entries(origEnv)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+    delete require.cache[require.resolve('../lib/mailer')];
+  }
 
   console.log('\nALL CONTACT DELIVERY & RETRY TESTS PASSED!');
 }

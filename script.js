@@ -770,7 +770,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 
     window.__hxsnRenderFormNotice = renderDeliveryNotice;
 
-    const finalizeSuccessfulDelivery = (payload, referenceId) => {
+    const finalizeSuccessfulDelivery = (payload, referenceId, deliveryStatus = 'accepted') => {
       const payloadKey = buildPayloadSignature(payload);
       deliveredHistory.set(payloadKey, Date.now());
       pendingDeliveryState = null;
@@ -781,15 +781,18 @@ document.addEventListener('DOMContentLoaded',()=>{
       trackAnalytics('contact_success', { service: payload.service || 'unknown' });
       void loadFirebaseApp().then((firebase) => firebase?.persistInquiryToFirestore(payload));
 
+      const isConfirmed = deliveryStatus === 'delivered';
       renderDeliveryNotice({
         status: 'success',
-        title: 'Email sent successfully.',
-        message: `Thank you, ${payload.name}. Your enquiry was saved and verified with our email service. Expect a response at ${payload.email} within 24 hours.`,
+        title: isConfirmed ? 'Email delivered successfully.' : 'Enquiry saved & email accepted for delivery.',
+        message: isConfirmed
+          ? `Thank you, ${payload.name}. Your enquiry was saved and mailbox delivery was confirmed. Expect a response at ${payload.email} within 24 hours.`
+          : `Thank you, ${payload.name}. Your enquiry was saved securely and accepted by our mail provider for delivery. Expect a response at ${payload.email} shortly.`,
         referenceId,
         canRetry: false
       });
 
-      if (note) note.textContent = 'Message delivered! Expect a prompt reply soon.';
+      if (note) note.textContent = isConfirmed ? 'Message delivered! Expect a prompt reply soon.' : 'Enquiry saved & email accepted for delivery!';
       if (submitBtnText) submitBtnText.textContent = 'EMAIL SENT ✓';
 
       contactForm.reset();
@@ -816,8 +819,8 @@ document.addEventListener('DOMContentLoaded',()=>{
       const deliveryStatus = data?.deliveryStatus || (apiRes.ok && data?.success && !data?.deliveryPending ? 'delivered' : data?.deliveryPending ? 'pending' : 'failed');
       const mailtoUrl = buildDirectMailtoUrl(payload, referenceId);
 
-      if (apiRes.ok && data?.success && deliveryStatus === 'delivered') {
-        finalizeSuccessfulDelivery(payload, referenceId);
+      if (apiRes.ok && data?.success && (deliveryStatus === 'delivered' || deliveryStatus === 'accepted')) {
+        finalizeSuccessfulDelivery(payload, referenceId, deliveryStatus);
         return;
       }
 
