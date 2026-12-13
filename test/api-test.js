@@ -23,7 +23,8 @@ const {
   buildClientConfirmationEmailText,
   buildAiLeadEmailHtml,
   formatSubmittedTimestamp,
-  formatWhatsAppUrl
+  formatWhatsAppUrl,
+  formatSenderAddress
 } = require('../lib/mailer');
 const knowledge = require('../lib/knowledge.json');
 
@@ -211,6 +212,8 @@ runTest('Mailer: Contact form email template format & HTTPS logo', () => {
   assert.strictEqual(formatWhatsAppUrl('0307-5777139'), 'https://wa.me/923075777139');
   assert.strictEqual(formatWhatsAppUrl('invalid'), null);
   assert.strictEqual(formatSubmittedTimestamp('2026-12-13T10:38:00.000Z'), '13 December 2026, 03:38 PM PKT');
+  assert.strictEqual(formatSenderAddress('Hasnain Digital Marketer <onboarding@resend.dev>'), 'HXSN Digital Technologies <onboarding@resend.dev>');
+  assert.strictEqual(formatSenderAddress('onboarding@resend.dev'), 'HXSN Digital Technologies <onboarding@resend.dev>');
 });
 
 runTest('Mailer: Client confirmation email template format', () => {
