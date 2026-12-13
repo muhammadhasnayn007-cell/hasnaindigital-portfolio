@@ -1044,13 +1044,59 @@
       if (!wrap.hidden) $('#loginMfaInput')?.focus();
     });
 
-    $('#forgotToggleBtn')?.addEventListener('click', () => {
-      $('#loginForm').hidden = true;
-      $('#forgotForm').hidden = false;
+    const setAuthMode = (mode) => {
+      const loginF = $('#loginForm');
+      const forgotF = $('#forgotForm');
+      const signupF = $('#signupForm');
+      const heading = $('#authHeading');
+      const topBtn = $('#topAuthSwitchBtn');
+      if (loginF) loginF.hidden = mode !== 'login';
+      if (forgotF) forgotF.hidden = mode !== 'forgot';
+      if (signupF) signupF.hidden = mode !== 'signup';
+      if (heading) {
+        heading.textContent = mode === 'signup' ? 'Sign up' : mode === 'forgot' ? 'Reset password' : 'Log in';
+      }
+      if (topBtn) {
+        topBtn.textContent = mode === 'signup' ? 'LOG IN' : 'SIGN UP';
+      }
+    };
+
+    $('#topAuthSwitchBtn')?.addEventListener('click', () => {
+      const isSignup = !$('#signupForm')?.hidden;
+      setAuthMode(isSignup ? 'login' : 'signup');
     });
-    $('#forgotCancelBtn')?.addEventListener('click', () => {
-      $('#forgotForm').hidden = true;
-      $('#loginForm').hidden = false;
+    $('#signupBackBtn')?.addEventListener('click', () => setAuthMode('login'));
+    $('#forgotToggleBtn')?.addEventListener('click', () => setAuthMode('forgot'));
+    $('#forgotCancelBtn')?.addEventListener('click', () => setAuthMode('login'));
+
+    $('#signupForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fb = $('#signupFeedback');
+      const btn = $('#signupSubmitBtn');
+      fb.className = 'form-feedback';
+      fb.textContent = 'Submitting registration…';
+      btn.disabled = true;
+      try {
+        const raw = Object.fromEntries(new FormData(e.target));
+        const res = await fetch('/api/admin-auth', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'signup', ...raw })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          fb.textContent = data.error || 'Unable to register account.';
+          return;
+        }
+        fb.classList.add('is-ok');
+        fb.textContent = data.message || 'Verification email sent. Return to Log in after verifying.';
+        e.target.reset();
+        setTimeout(() => setAuthMode('login'), 2200);
+      } catch {
+        fb.textContent = 'Network error. Please try again.';
+      } finally {
+        btn.disabled = false;
+      }
     });
     $('#forgotForm')?.addEventListener('submit', async (e) => {
       e.preventDefault();

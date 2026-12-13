@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const { createClient } = require('@supabase/supabase-js');
 const { getClientIp, checkRateLimit, createBoundedTtlCache, isValidEmail, isAllowedExternalUrl } = require('../lib/security');
 const {
@@ -200,6 +201,103 @@ module.exports = async function handler(req, res) {
     } catch (err) {
       console.error('[v0] Complete recovery failed:', err.message);
       return res.status(500).json({ success: false, error: 'Unable to complete password reset right now.' });
+    }
+  }
+
+  if (req.body?.action === 'signup') {
+    const signupRate = checkRateLimit(`${ip}:admin-signup`, 5, 900000);
+    if (!signupRate.allowed) {
+      return res.status(429).json({
+        success: false,
+        error: 'Too many registration attempts. Please wait 15 minutes before trying again.'
+      });
+    }
+
+    const configuredCode = String(process.env.ADMIN_INVITE_CODE || '').trim();
+    const configuredHashes = String(process.env.ADMIN_INVITE_CODES_HASH || '').trim();
+    if (!configuredCode && !configuredHashes) {
+      return res.status(403).json({
+        success: false,
+        error: 'Invitation-only registration is currently disabled by the administrator.'
+      });
+    }
+
+    const inviteCode = typeof req.body?.inviteCode === 'string' ? req.body.inviteCode.trim() : '';
+    let inviteValid = false;
+    if (inviteCode && configuredCode) {
+      const a = Buffer.from(inviteCode, 'utf8');
+      const b = Buffer.from(configuredCode, 'utf8');
+      if (a.length === b.length && crypto.timingSafeEqual(a, b)) inviteValid = true;
+    }
+    if (!inviteValid && inviteCode && configuredHashes) {
+      const candidateHash = crypto.createHash('sha256').update(inviteCode).digest('hex');
+      const candidateBuf = Buffer.from(candidateHash, 'hex');
+      for (const h of configuredHashes.split(',').map((x) => x.trim().toLowerCase()).filter((x) => /^[a-f0-9]{64}$/.test(x))) {
+        const expectedBuf = Buffer.from(h, 'hex');
+        if (expectedBuf.length === candidateBuf.length && crypto.timingSafeEqual(expectedBuf, candidateBuf)) {
+          inviteValid = true;
+          break;
+        }
+      }
+    }
+
+    if (!inviteValid) {
+      void recordSecurityEvent({
+        category: 'suspicious_auth_activity',
+        severity: 'medium',
+        summary: 'Invitation-only signup rejected due to missing or invalid invitation code.',
+        metadata: { ip }
+      });
+      return res.status(403).json({
+        success: false,
+        error: 'Invalid or missing invitation code.'
+      });
+    }
+
+    const fullName = typeof req.body?.fullName === 'string' ? req.body.fullName.trim() : '';
+    const signupEmail = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    const signupPassword = typeof req.body?.password === 'string' ? req.body.password : '';
+    if (fullName.length < 2 || fullName.length > 100) {
+      return res.status(400).json({ success: false, error: 'Please provide your full name (2-100 characters).' });
+    }
+    if (!signupEmail || !isValidEmail(signupEmail)) {
+      return res.status(400).json({ success: false, error: 'Please provide a valid email address.' });
+    }
+    if (signupPassword.length < 8 || signupPassword.length > 128) {
+      return res.status(400).json({ success: false, error: 'Password must be between 8 and 128 characters.' });
+    }
+
+    const rawSiteUrl = String(process.env.SITE_URL || 'https://hasnaindigital-portfolio.vercel.app').trim().replace(/\/$/, '');
+    const safeSiteUrl = isAllowedExternalUrl(rawSiteUrl) ? rawSiteUrl : 'https://hasnaindigital-portfolio.vercel.app';
+
+    try {
+      // Never auto-grant admin role on signup; user must verify email & be explicitly approved.
+      const { error: signupErr } = await client().auth.signUp({
+        email: signupEmail,
+        password: signupPassword,
+        options: {
+          data: { full_name: fullName, role_status: 'pending_admin_approval' },
+          emailRedirectTo: `${safeSiteUrl}/admin.html`
+        }
+      });
+      if (signupErr) {
+        return res.status(400).json({ success: false, error: signupErr.message || 'Unable to register account.' });
+      }
+      void recordSecurityEvent({
+        category: 'admin_account_event',
+        severity: 'medium',
+        summary: 'New invited account registered (pending email verification and manual admin approval).',
+        metadata: { ip },
+        notifyOwner: true
+      });
+      return res.status(200).json({
+        success: true,
+        requiresEmailVerification: true,
+        message: 'Registration received. Please verify your email address, then await administrator approval before signing in.'
+      });
+    } catch (err) {
+      console.error('[v0] Admin signup failed:', err.message);
+      return res.status(500).json({ success: false, error: 'Registration service is temporarily unavailable.' });
     }
   }
 
