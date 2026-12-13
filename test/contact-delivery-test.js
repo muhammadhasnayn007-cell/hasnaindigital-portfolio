@@ -213,9 +213,18 @@ async function run() {
 
   // 8. Webhook delivery & bounce events update delivery state accurately
   const { processResendWebhookEvent } = require('../lib/contact-submission');
+  const canTransition = supabaseServer.canTransitionDeliveryStatus;
+  assert.strictEqual(canTransition('delivered', 'pending'), false, 'Delayed event must not downgrade delivered');
+  assert.strictEqual(canTransition('complained', 'delivered'), false, 'Delivered event must not overwrite complained');
   supabaseServer.updateNotificationDeliveryByProviderId = async (providerId, update) => {
     for (const [key, row] of deliveries.entries()) {
       if (row.provider_id === providerId) {
+        if (update?.status && row.status === update.status) {
+          return { ...row, duplicate: true };
+        }
+        if (update?.status && !canTransition(row.status, update.status)) {
+          return { ...row, ignoredOutOfOrder: true };
+        }
         const next = { ...row, ...update };
         deliveries.set(key, next);
         return next;
@@ -231,21 +240,33 @@ async function run() {
   });
   assert.strictEqual(deliveredEvt.handled, true);
   assert.strictEqual(deliveredEvt.status, 'delivered');
-  const bouncedEvt = await processResendWebhookEvent({
-    type: 'email.bounced',
-    data: { email_id: providerId, bounce: { message: 'Mailbox unavailable' } }
-  });
-  assert.strictEqual(bouncedEvt.handled, true);
-  assert.strictEqual(bouncedEvt.status, 'bounced');
   const complainedEvt = await processResendWebhookEvent({
     type: 'email.complained',
     data: { email_id: providerId, reason: 'Marked as spam' }
   });
   assert.strictEqual(complainedEvt.handled, true);
   assert.strictEqual(complainedEvt.status, 'complained');
-  console.log('✓ [PASS] Webhook events transition accepted -> delivered, bounced, and complained separately');
+  const staleDeliveredEvt = await processResendWebhookEvent({
+    type: 'email.delivered',
+    created_at: '2026-12-13T11:59:00Z',
+    data: { email_id: providerId }
+  });
+  assert.strictEqual(staleDeliveredEvt.handled, false);
+  assert.strictEqual(staleDeliveredEvt.ignoredOutOfOrder, true);
+  assert.strictEqual(staleDeliveredEvt.status, 'complained');
+  // Test bounce transition from accepted
+  const deliveryRow = [...deliveries.values()][0];
+  deliveryRow.status = 'accepted';
+  const bouncedEvt = await processResendWebhookEvent({
+    type: 'email.bounced',
+    data: { email_id: providerId, bounce: { message: 'Mailbox unavailable' } }
+  });
+  assert.strictEqual(bouncedEvt.handled, true);
+  assert.strictEqual(bouncedEvt.status, 'bounced');
+  console.log('✓ [PASS] Webhook events transition accepted -> delivered, bounced, complained and ignore out-of-order events');
 
   // 8b. Resend webhook HTTP handler signature validation & duplicate-event deduplication
+  [...deliveries.values()][0].status = 'accepted';
   const crypto = require('crypto');
   const webhookHandler = require('../lib/api/resend-webhook');
   webhookHandler.resetProcessedWebhookEvents();
