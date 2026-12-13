@@ -213,46 +213,9 @@ module.exports = async function handler(req, res) {
       });
     }
 
-    const configuredCode = String(process.env.ADMIN_INVITE_CODE || '').trim();
-    const configuredHashes = String(process.env.ADMIN_INVITE_CODES_HASH || '').trim();
-    if (!configuredCode && !configuredHashes) {
-      return res.status(403).json({
-        success: false,
-        error: 'Invitation-only registration is currently disabled by the administrator.'
-      });
-    }
-
-    const inviteCode = typeof req.body?.inviteCode === 'string' ? req.body.inviteCode.trim() : '';
-    let inviteValid = false;
-    if (inviteCode && configuredCode) {
-      const a = Buffer.from(inviteCode, 'utf8');
-      const b = Buffer.from(configuredCode, 'utf8');
-      if (a.length === b.length && crypto.timingSafeEqual(a, b)) inviteValid = true;
-    }
-    if (!inviteValid && inviteCode && configuredHashes) {
-      const candidateHash = crypto.createHash('sha256').update(inviteCode).digest('hex');
-      const candidateBuf = Buffer.from(candidateHash, 'hex');
-      for (const h of configuredHashes.split(',').map((x) => x.trim().toLowerCase()).filter((x) => /^[a-f0-9]{64}$/.test(x))) {
-        const expectedBuf = Buffer.from(h, 'hex');
-        if (expectedBuf.length === candidateBuf.length && crypto.timingSafeEqual(expectedBuf, candidateBuf)) {
-          inviteValid = true;
-          break;
-        }
-      }
-    }
-
-    if (!inviteValid) {
-      void recordSecurityEvent({
-        category: 'suspicious_auth_activity',
-        severity: 'medium',
-        summary: 'Invitation-only signup rejected due to missing or invalid invitation code.',
-        metadata: { ip }
-      });
-      return res.status(403).json({
-        success: false,
-        error: 'Invalid or missing invitation code.'
-      });
-    }
+    const authorizedOwnerEmail = String(
+      process.env.ADMIN_OWNER_EMAIL || process.env.CONTACT_EMAIL || 'muhammadhasnayn007@gmail.com'
+    ).trim().toLowerCase();
 
     const fullName = typeof req.body?.fullName === 'string' ? req.body.fullName.trim() : '';
     const signupEmail = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
@@ -263,8 +226,50 @@ module.exports = async function handler(req, res) {
     if (!signupEmail || !isValidEmail(signupEmail)) {
       return res.status(400).json({ success: false, error: 'Please provide a valid email address.' });
     }
+    if (signupEmail !== authorizedOwnerEmail) {
+      void recordSecurityEvent({
+        category: 'suspicious_auth_activity',
+        severity: 'medium',
+        summary: 'Unauthorized admin registration attempt blocked for non-owner email.',
+        metadata: { ip }
+      });
+      return res.status(403).json({
+        success: false,
+        error: 'Registration is restricted to the authorized portfolio owner.'
+      });
+    }
     if (signupPassword.length < 8 || signupPassword.length > 128) {
       return res.status(400).json({ success: false, error: 'Password must be between 8 and 128 characters.' });
+    }
+
+    const adminClient = getSupabaseAdmin();
+    if (adminClient?.auth?.admin?.listUsers) {
+      try {
+        const { data: usersPage, error: listErr } = await adminClient.auth.admin.listUsers({ page: 1, perPage: 1000 });
+        if (listErr) throw listErr;
+        const users = usersPage?.users || [];
+        const existingAdmin = users.find(
+          (u) => String(u.email || '').trim().toLowerCase() === authorizedOwnerEmail || u.app_metadata?.role === 'admin'
+        );
+        if (existingAdmin) {
+          void recordSecurityEvent({
+            category: 'admin_account_event',
+            severity: 'low',
+            summary: 'Duplicate admin registration blocked: authorized administrator account already exists.',
+            metadata: { ip }
+          });
+          return res.status(403).json({
+            success: false,
+            error: 'Authorized administrator account already exists. Additional admin registrations are disabled.'
+          });
+        }
+      } catch (listCheckErr) {
+        console.error('[v0] Admin signup existence check failed:', listCheckErr.message);
+        return res.status(503).json({
+          success: false,
+          error: 'Unable to verify administrator registration status. Please try again shortly.'
+        });
+      }
     }
 
     const rawSiteUrl = String(process.env.SITE_URL || 'https://hasnaindigital-portfolio.vercel.app').trim().replace(/\/$/, '');
@@ -314,28 +319,35 @@ module.exports = async function handler(req, res) {
   if (!email || !password) return res.status(400).json({ success: false, error: 'Email and password are required.' });
 
   try {
-    const totpSecret = String(process.env.ADMIN_TOTP_SECRET || '').trim();
-    const recoveryHashes = String(process.env.ADMIN_RECOVERY_CODES_HASH || '').trim();
-    let usedRecoveryCode = false;
-    if (totpSecret) {
-      const totpValid = totpCode ? verifyTotpCode(totpSecret, totpCode) : false;
-      const recoveryValid = !totpValid && recoveryCode ? verifyAndConsumeRecoveryCode(recoveryCode, recoveryHashes) : false;
-      if (!totpValid && !recoveryValid) {
-        recordFailedLogin(ip, 'Invalid or missing 2FA/recovery code');
-        return res.status(401).json({
-          success: false,
-          requires2FA: true,
-          error: totpCode || recoveryCode ? 'Invalid 2FA or recovery code.' : 'Two-factor authentication code is required.'
-        });
-      }
-      usedRecoveryCode = recoveryValid;
-    }
-
     const authClient = client();
     const { data, error } = await authClient.auth.signInWithPassword({ email, password });
     if (error || !data.session || data.user?.app_metadata?.role !== 'admin') {
       recordFailedLogin(ip, 'Invalid email/password or non-admin role');
       return res.status(401).json({ success: false, error: 'Invalid administrator credentials.' });
+    }
+
+    const totpSecret = String(process.env.ADMIN_TOTP_SECRET || '').trim();
+    const recoveryHashes = String(process.env.ADMIN_RECOVERY_CODES_HASH || '').trim();
+    let usedRecoveryCode = false;
+    if (totpSecret) {
+      if (!totpCode && !recoveryCode) {
+        return res.status(200).json({
+          success: false,
+          requires2FA: true,
+          message: 'Enter your 6-digit 2FA or recovery code to complete sign-in.'
+        });
+      }
+      const totpValid = totpCode ? verifyTotpCode(totpSecret, totpCode) : false;
+      const recoveryValid = !totpValid && recoveryCode ? verifyAndConsumeRecoveryCode(recoveryCode, recoveryHashes) : false;
+      if (!totpValid && !recoveryValid) {
+        recordFailedLogin(ip, 'Invalid 2FA/recovery code');
+        return res.status(401).json({
+          success: false,
+          requires2FA: true,
+          error: 'Invalid 2FA or recovery code.'
+        });
+      }
+      usedRecoveryCode = recoveryValid;
     }
 
     failedLoginTracker.delete(ip);

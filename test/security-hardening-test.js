@@ -113,26 +113,14 @@ assert.strictEqual(verifyTotpCode(totpSecret, '000000', nowMs), false);
   await adminAuthHandler({ method: 'POST', headers: {}, body: { action: 'complete-recovery', accessToken: 'fake-token', newPassword: 'short' } }, shortPassReset);
   assert.strictEqual(shortPassReset.statusCode, 400);
 
-  // Invitation-only signup fails closed without configured invite code and rejects wrong codes
-  const prevInvite = process.env.ADMIN_INVITE_CODE;
-  const prevInviteHash = process.env.ADMIN_INVITE_CODES_HASH;
-  delete process.env.ADMIN_INVITE_CODE;
-  delete process.env.ADMIN_INVITE_CODES_HASH;
-  const disabledSignup = makeMockRes();
-  await adminAuthHandler({ method: 'POST', headers: { 'x-forwarded-for': '198.51.100.9' }, body: { action: 'signup', fullName: 'Test Admin', email: 'new@example.com', password: 'StrongPassword123!', inviteCode: 'ANY' } }, disabledSignup);
-  assert.strictEqual(disabledSignup.statusCode, 403);
-
-  process.env.ADMIN_INVITE_CODE = 'HXSN-INVITE-TEST';
-  const badInviteSignup = makeMockRes();
-  await adminAuthHandler({ method: 'POST', headers: { 'x-forwarded-for': '198.51.100.9' }, body: { action: 'signup', fullName: 'Test Admin', email: 'new@example.com', password: 'StrongPassword123!', inviteCode: 'WRONG' } }, badInviteSignup);
-  assert.strictEqual(badInviteSignup.statusCode, 403);
+  // Owner-only registration rejects non-owner emails and weak passwords
+  const unauthorizedSignup = makeMockRes();
+  await adminAuthHandler({ method: 'POST', headers: { 'x-forwarded-for': '198.51.100.9' }, body: { action: 'signup', fullName: 'Test Admin', email: 'new@example.com', password: 'StrongPassword123!' } }, unauthorizedSignup);
+  assert.strictEqual(unauthorizedSignup.statusCode, 403);
 
   const weakPwSignup = makeMockRes();
-  await adminAuthHandler({ method: 'POST', headers: { 'x-forwarded-for': '198.51.100.9' }, body: { action: 'signup', fullName: 'Test Admin', email: 'new@example.com', password: '123', inviteCode: 'HXSN-INVITE-TEST' } }, weakPwSignup);
+  await adminAuthHandler({ method: 'POST', headers: { 'x-forwarded-for': '198.51.100.9' }, body: { action: 'signup', fullName: 'Muhammad Hasnain', email: 'muhammadhasnayn007@gmail.com', password: '123' } }, weakPwSignup);
   assert.strictEqual(weakPwSignup.statusCode, 400);
-
-  if (prevInvite === undefined) delete process.env.ADMIN_INVITE_CODE; else process.env.ADMIN_INVITE_CODE = prevInvite;
-  if (prevInviteHash === undefined) delete process.env.ADMIN_INVITE_CODES_HASH; else process.env.ADMIN_INVITE_CODES_HASH = prevInviteHash;
 
   // Encrypted backup & isolated restore verification
   const tmpBackupDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hxsn-bak-test-'));

@@ -1487,37 +1487,41 @@
   function bindGlobalEvents() {
     startClock();
 
-    $('#pwToggleBtn')?.addEventListener('click', () => {
-      const inp = $('#loginPassword');
-      if (!inp) return;
+    let pendingMfaCreds = null;
+
+    const togglePasswordField = (inputSel, btnSel) => {
+      const inp = $(inputSel);
+      const btn = $(btnSel);
+      if (!inp || !btn) return;
       const isPw = inp.type === 'password';
       inp.type = isPw ? 'text' : 'password';
-      $('#pwToggleBtn').setAttribute('aria-pressed', String(isPw));
-    });
+      btn.setAttribute('aria-pressed', String(isPw));
+    };
 
-    $('#mfaToggleBtn')?.addEventListener('click', () => {
-      const wrap = $('#mfaFieldWrap');
-      if (!wrap) return;
-      wrap.hidden = !wrap.hidden;
-      $('#mfaToggleBtn')?.setAttribute('aria-expanded', String(!wrap.hidden));
-      if (!wrap.hidden) $('#loginMfaInput')?.focus();
-    });
+    $('#pwToggleBtn')?.addEventListener('click', () => togglePasswordField('#loginPassword', '#pwToggleBtn'));
+    $('#signupPwToggleBtn')?.addEventListener('click', () => togglePasswordField('#signupPassword', '#signupPwToggleBtn'));
 
     const setAuthMode = (mode) => {
       const loginF = $('#loginForm');
+      const mfaF = $('#mfaForm');
       const forgotF = $('#forgotForm');
       const signupF = $('#signupForm');
       const heading = $('#authHeading');
       const topBtn = $('#topAuthSwitchBtn');
       if (loginF) loginF.hidden = mode !== 'login';
+      if (mfaF) mfaF.hidden = mode !== 'mfa';
       if (forgotF) forgotF.hidden = mode !== 'forgot';
       if (signupF) signupF.hidden = mode !== 'signup';
-      ['#loginFeedback', '#forgotFeedback', '#signupFeedback'].forEach((sel) => {
+      ['#loginFeedback', '#mfaFeedback', '#forgotFeedback', '#signupFeedback'].forEach((sel) => {
         const el = $(sel);
         if (el) { el.className = 'form-feedback'; el.textContent = ''; }
       });
       if (heading) {
-        heading.textContent = mode === 'signup' ? 'Sign up' : mode === 'forgot' ? 'Reset password' : 'Log in';
+        heading.textContent =
+          mode === 'signup' ? 'Sign up'
+            : mode === 'forgot' ? 'Reset password'
+              : mode === 'mfa' ? 'Two-Factor Verification'
+                : 'Log in';
       }
       if (topBtn) {
         topBtn.textContent = mode === 'signup' ? 'LOG IN' : 'SIGN UP';
@@ -1526,11 +1530,13 @@
 
     $('#topAuthSwitchBtn')?.addEventListener('click', () => {
       const isSignup = !$('#signupForm')?.hidden;
+      pendingMfaCreds = null;
       setAuthMode(isSignup ? 'login' : 'signup');
     });
-    $('#signupBackBtn')?.addEventListener('click', () => setAuthMode('login'));
-    $('#forgotToggleBtn')?.addEventListener('click', () => setAuthMode('forgot'));
-    $('#forgotCancelBtn')?.addEventListener('click', () => setAuthMode('login'));
+    $('#signupBackBtn')?.addEventListener('click', () => { pendingMfaCreds = null; setAuthMode('login'); });
+    $('#mfaBackBtn')?.addEventListener('click', () => { pendingMfaCreds = null; setAuthMode('login'); });
+    $('#forgotToggleBtn')?.addEventListener('click', () => { pendingMfaCreds = null; setAuthMode('forgot'); });
+    $('#forgotCancelBtn')?.addEventListener('click', () => { pendingMfaCreds = null; setAuthMode('login'); });
 
     $('#signupForm')?.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -1551,10 +1557,15 @@
           fb.textContent = data.error || 'Unable to register account.';
           return;
         }
-        fb.classList.add('is-ok');
-        fb.textContent = data.message || 'Verification email sent. Return to Log in after verifying.';
+        const registeredEmail = String(raw.email || '').trim();
         e.target.reset();
-        setTimeout(() => setAuthMode('login'), 2200);
+        setAuthMode('login');
+        if ($('#loginEmail') && registeredEmail) $('#loginEmail').value = registeredEmail;
+        const loginFb = $('#loginFeedback');
+        if (loginFb) {
+          loginFb.className = 'form-feedback is-ok';
+          loginFb.textContent = data.message || 'Registration received. Verify your email, then sign in.';
+        }
       } catch {
         fb.textContent = 'Network error. Please try again.';
       } finally {
@@ -1585,47 +1596,91 @@
       }
     });
 
+    const completeAdminLogin = (data) => {
+      pendingMfaCreds = null;
+      state.token = data.accessToken;
+      state.mfaToken = data.mfaToken || '';
+      sessionStorage.setItem('hxsn_admin_token', state.token);
+      if (state.mfaToken) sessionStorage.setItem('hxsn_admin_mfa', state.mfaToken);
+      else sessionStorage.removeItem('hxsn_admin_mfa');
+      showWorkspace();
+    };
+
     $('#loginForm')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const fb = $('#loginFeedback');
       const btn = $('#loginSubmitBtn');
+      fb.className = 'form-feedback';
       fb.textContent = '';
       btn.disabled = true;
       btn.textContent = 'VERIFYING…';
       try {
         const rawForm = Object.fromEntries(new FormData(e.target));
-        const mfaVal = String(rawForm.mfaInput || '').trim();
-        const payload = {
-          email: rawForm.email,
-          password: rawForm.password,
-          totpCode: /^\d{6}$/.test(mfaVal) ? mfaVal : '',
-          recoveryCode: mfaVal && !/^\d{6}$/.test(mfaVal) ? mfaVal : ''
-        };
         const res = await fetch('/api/admin-auth', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
+          body: JSON.stringify({ email: rawForm.email, password: rawForm.password })
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          if (data.requires2FA && $('#mfaFieldWrap')) {
-            $('#mfaFieldWrap').hidden = false;
-            $('#loginMfaInput')?.focus();
+        if (data.requires2FA) {
+          pendingMfaCreds = { email: String(rawForm.email || ''), password: String(rawForm.password || '') };
+          setAuthMode('mfa');
+          const mfaFb = $('#mfaFeedback');
+          if (mfaFb) {
+            mfaFb.className = 'form-feedback is-ok';
+            mfaFb.textContent = data.message || 'Enter your 6-digit 2FA or recovery code.';
           }
+          $('#loginMfaInput')?.focus();
+          return;
+        }
+        if (!res.ok || !data.success) {
           fb.textContent = data.error || 'Sign-in failed.';
           return;
         }
-        state.token = data.accessToken;
-        state.mfaToken = data.mfaToken || '';
-        sessionStorage.setItem('hxsn_admin_token', state.token);
-        if (state.mfaToken) sessionStorage.setItem('hxsn_admin_mfa', state.mfaToken);
-        else sessionStorage.removeItem('hxsn_admin_mfa');
-        showWorkspace();
+        completeAdminLogin(data);
       } catch {
         fb.textContent = 'Network error. Please try again.';
       } finally {
         btn.disabled = false;
         btn.textContent = 'SIGN IN';
+      }
+    });
+
+    $('#mfaForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!pendingMfaCreds) {
+        setAuthMode('login');
+        return;
+      }
+      const fb = $('#mfaFeedback');
+      const btn = $('#mfaSubmitBtn');
+      fb.className = 'form-feedback';
+      fb.textContent = '';
+      btn.disabled = true;
+      btn.textContent = 'VERIFYING…';
+      try {
+        const mfaVal = String(new FormData(e.target).get('mfaInput') || '').trim();
+        const res = await fetch('/api/admin-auth', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ...pendingMfaCreds,
+            totpCode: /^\d{6}$/.test(mfaVal) ? mfaVal : '',
+            recoveryCode: mfaVal && !/^\d{6}$/.test(mfaVal) ? mfaVal : ''
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) {
+          fb.textContent = data.error || 'Invalid 2FA or recovery code.';
+          return;
+        }
+        e.target.reset();
+        completeAdminLogin(data);
+      } catch {
+        fb.textContent = 'Network error. Please try again.';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'VERIFY & SIGN IN';
       }
     });
 
