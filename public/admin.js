@@ -1034,16 +1034,23 @@
       if (!inp) return;
       const isPw = inp.type === 'password';
       inp.type = isPw ? 'text' : 'password';
-      $('#pwToggleBtn').textContent = isPw ? 'Hide' : 'Show';
+      $('#pwToggleBtn').setAttribute('aria-pressed', String(isPw));
+    });
+
+    $('#mfaToggleBtn')?.addEventListener('click', () => {
+      const wrap = $('#mfaFieldWrap');
+      if (!wrap) return;
+      wrap.hidden = !wrap.hidden;
+      if (!wrap.hidden) $('#loginMfaInput')?.focus();
     });
 
     $('#forgotToggleBtn')?.addEventListener('click', () => {
+      $('#loginForm').hidden = true;
       $('#forgotForm').hidden = false;
-      $('#forgotToggleBtn').hidden = true;
     });
     $('#forgotCancelBtn')?.addEventListener('click', () => {
       $('#forgotForm').hidden = true;
-      $('#forgotToggleBtn').hidden = false;
+      $('#loginForm').hidden = false;
     });
     $('#forgotForm')?.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -1069,13 +1076,25 @@
       btn.disabled = true;
       btn.textContent = 'VERIFYING…';
       try {
+        const rawForm = Object.fromEntries(new FormData(e.target));
+        const mfaVal = String(rawForm.mfaInput || '').trim();
+        const payload = {
+          email: rawForm.email,
+          password: rawForm.password,
+          totpCode: /^\d{6}$/.test(mfaVal) ? mfaVal : '',
+          recoveryCode: mfaVal && !/^\d{6}$/.test(mfaVal) ? mfaVal : ''
+        };
         const res = await fetch('/api/admin-auth', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(Object.fromEntries(new FormData(e.target)))
+          body: JSON.stringify(payload)
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
+          if (data.requires2FA && $('#mfaFieldWrap')) {
+            $('#mfaFieldWrap').hidden = false;
+            $('#loginMfaInput')?.focus();
+          }
           fb.textContent = data.error || 'Sign-in failed.';
           return;
         }
@@ -1089,7 +1108,7 @@
         fb.textContent = 'Network error. Please try again.';
       } finally {
         btn.disabled = false;
-        btn.textContent = 'SIGN IN SECURELY';
+        btn.textContent = 'SIGN IN';
       }
     });
 
