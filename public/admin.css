@@ -70,6 +70,11 @@ a { color: inherit; }
   50% { box-shadow: 0 0 0 8px rgba(109, 119, 179, 0), 0 14px 30px rgba(109, 119, 179, 0.25); }
 }
 
+@keyframes dashCardIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 .login-stage {
   position: relative; z-index: 1; min-height: 100vh; min-height: 100dvh; overflow: hidden;
   display: grid; place-items: center; padding: 56px 18px;
@@ -170,7 +175,12 @@ a { color: inherit; }
 }
 .login-text-link:hover { color: #FFFFFF; text-decoration: underline; }
 @media (max-width: 520px), (max-height: 680px) {
-  .login-stage { padding: 68px 14px 52px; overflow-y: auto; }
+  @keyframes dashCardIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.login-stage { padding: 68px 14px 52px; overflow-y: auto; }
   .login-minimal { padding: 28px 20px 24px; border-radius: 24px; }
   .login-corner-tl { left: 16px; top: 18px; font-size: 11px; }
   .login-corner-tr-btn { right: 16px; top: 14px; padding: 8px 16px; }
@@ -354,10 +364,13 @@ a { color: inherit; }
 .dash-bottom-row { display: grid; grid-template-columns: minmax(250px, 0.85fr) minmax(0, 1.15fr); gap: 18px; }
 
 .card-glass {
-  background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-card);
-  padding: 22px; box-shadow: var(--shadow-card); position: relative; overflow: hidden;
-  transition: border-color var(--transition), transform var(--transition);
+  background: rgba(23, 18, 15, 0.84); border: 1px solid var(--border-subtle); border-radius: var(--radius-card);
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  padding: 22px; box-shadow: var(--shadow-card), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  position: relative; overflow: hidden; animation: dashCardIn 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: border-color var(--transition), transform var(--transition), box-shadow var(--transition);
 }
+[data-theme="light"] .card-glass { background: rgba(255, 255, 255, 0.88); }
 .card-glass:hover { border-color: rgba(255, 173, 85, 0.16); }
 .card-analytics {
   background:
@@ -470,9 +483,12 @@ a { color: inherit; }
 
 /* ==================== RIGHT SIDE WARM COPPER PANEL ==================== */
 .right-panel {
-  background: linear-gradient(165deg, #B5602B 0%, #442312 36%, #17120F 74%);
+  background: linear-gradient(165deg, rgba(181, 96, 43, 0.92) 0%, rgba(68, 35, 18, 0.9) 36%, rgba(23, 18, 15, 0.92) 74%);
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
   border: 1px solid rgba(255, 173, 85, 0.24); border-radius: 24px;
-  padding: 22px; box-shadow: var(--shadow-card); display: flex; flex-direction: column; gap: 16px;
+  padding: 22px; box-shadow: var(--shadow-card), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  display: flex; flex-direction: column; gap: 16px;
+  animation: dashCardIn 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .rp-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .rp-head h2 { margin: 0; font-size: 18px; font-weight: 700; color: #FFF9F4; }
@@ -606,7 +622,12 @@ a { color: inherit; }
   .dash-bottom-row { grid-template-columns: 1fr; }
 }
 @media (max-width: 768px) {
-  .login-stage { background-attachment: scroll; }
+  @keyframes dashCardIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.login-stage { background-attachment: scroll; }
   .pill-input, .cmd-input { font-size: 16px; }
   .cmd-shell { padding: 10px 12px 24px; flex-direction: column; }
   .mobile-menu-btn { display: inline-flex; }

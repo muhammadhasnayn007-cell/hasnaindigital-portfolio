@@ -239,6 +239,13 @@
   /* ==================== MONTHLY ENQUIRIES BAR CHART ==================== */
   function getMonthlyEnquiryBuckets() {
     const map = new Map();
+    const now = new Date();
+    for (let i = state.barMonths - 1; i >= 0; i -= 1) {
+      const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
+      const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+      const label = d.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' });
+      map.set(key, { key, label, count: 0 });
+    }
     for (const inq of state.inquiries) {
       const d = new Date(inq.created_at);
       if (Number.isNaN(d.getTime())) continue;
