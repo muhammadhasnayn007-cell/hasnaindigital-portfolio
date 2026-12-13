@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const { createClient } = require('@supabase/supabase-js');
+const { getSupabaseAdmin } = require('../lib/supabase-server');
 const { getClientIp, checkRateLimit, createBoundedTtlCache, isValidEmail, isAllowedExternalUrl } = require('../lib/security');
 const {
   verifyTotpCode,
@@ -242,9 +243,9 @@ module.exports = async function handler(req, res) {
       return res.status(400).json({ success: false, error: 'Password must be between 8 and 128 characters.' });
     }
 
-    const adminClient = getSupabaseAdmin();
-    if (adminClient?.auth?.admin?.listUsers) {
-      try {
+    try {
+      const adminClient = getSupabaseAdmin();
+      if (adminClient?.auth?.admin?.listUsers) {
         const { data: usersPage, error: listErr } = await adminClient.auth.admin.listUsers({ page: 1, perPage: 1000 });
         if (listErr) throw listErr;
         const users = usersPage?.users || [];
@@ -263,13 +264,13 @@ module.exports = async function handler(req, res) {
             error: 'Authorized administrator account already exists. Additional admin registrations are disabled.'
           });
         }
-      } catch (listCheckErr) {
-        console.error('[v0] Admin signup existence check failed:', listCheckErr.message);
-        return res.status(503).json({
-          success: false,
-          error: 'Unable to verify administrator registration status. Please try again shortly.'
-        });
       }
+    } catch (listCheckErr) {
+      console.error('[v0] Admin signup existence check failed:', listCheckErr.message);
+      return res.status(503).json({
+        success: false,
+        error: 'Unable to verify administrator registration status. Please try again shortly.'
+      });
     }
 
     const rawSiteUrl = String(process.env.SITE_URL || 'https://hasnaindigital-portfolio.vercel.app').trim().replace(/\/$/, '');

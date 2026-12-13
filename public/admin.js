@@ -1489,6 +1489,9 @@
 
     let pendingMfaCreds = null;
 
+    const LOCK_ICON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+    const EYE_ICON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+
     const togglePasswordField = (inputSel, btnSel) => {
       const inp = $(inputSel);
       const btn = $(btnSel);
@@ -1496,6 +1499,7 @@
       const isPw = inp.type === 'password';
       inp.type = isPw ? 'text' : 'password';
       btn.setAttribute('aria-pressed', String(isPw));
+      btn.innerHTML = isPw ? EYE_ICON_SVG : LOCK_ICON_SVG;
     };
 
     $('#pwToggleBtn')?.addEventListener('click', () => togglePasswordField('#loginPassword', '#pwToggleBtn'));

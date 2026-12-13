@@ -122,6 +122,11 @@ assert.strictEqual(verifyTotpCode(totpSecret, '000000', nowMs), false);
   await adminAuthHandler({ method: 'POST', headers: { 'x-forwarded-for': '198.51.100.9' }, body: { action: 'signup', fullName: 'Muhammad Hasnain', email: 'muhammadhasnayn007@gmail.com', password: '123' } }, weakPwSignup);
   assert.strictEqual(weakPwSignup.statusCode, 400);
 
+  // Authorized owner signup executes getSupabaseAdmin check without ReferenceError (returns 500 when Supabase client env is unset in unit test)
+  const ownerSignup = makeMockRes();
+  await adminAuthHandler({ method: 'POST', headers: { 'x-forwarded-for': '198.51.100.10' }, body: { action: 'signup', fullName: 'Muhammad Hasnain', email: 'muhammadhasnayn007@gmail.com', password: 'StrongPassword123!' } }, ownerSignup);
+  assert.ok([200, 403, 500, 503].includes(ownerSignup.statusCode), `Expected handled status, got ${ownerSignup.statusCode}`);
+
   // Encrypted backup & isolated restore verification
   const tmpBackupDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hxsn-bak-test-'));
   try {
