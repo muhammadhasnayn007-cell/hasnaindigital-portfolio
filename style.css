@@ -2375,7 +2375,7 @@ section#faq.faq {
 .navbar-logo{display:block;width:52px;height:52px;object-fit:contain}
 .hero-copy,.hero-services,.about-copy,.contact-copy,.contact-form{min-width:0}
 img,svg,canvas{max-width:100%}
-.project-info h3,.service-card h3,.about-points strong,.contact-form label{overflow-wrap:anywhere}
+.project-info h3,.about-points strong,.contact-form label{overflow-wrap:anywhere}
 
 @media (max-width: 1200px){
   .hero{grid-template-columns:minmax(0,1fr) minmax(320px,40vw) minmax(220px,.7fr);gap:24px}
@@ -2720,6 +2720,11 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .chat-input-bar input::placeholder,.chat-input-bar textarea::placeholder{color:#64748B!important}
 .chat-input-bar input:focus,.chat-input-bar textarea:focus{border-color:#1D4ED8!important;box-shadow:0 0 0 3px rgba(29,78,216,.14)!important}
 .chat-send-btn{background:#1D4ED8!important;color:#FFFFFF!important}
+.chat-retry-btn{background:#1D4ED8!important;border-color:#1D4ED8!important;color:#FFFFFF!important}
+.chat-retry-btn:hover,.chat-retry-btn:focus-visible{background:#1E40AF!important;border-color:#1E40AF!important;color:#FFFFFF!important}
+.service-card h3{overflow-wrap:normal!important;word-break:normal!important;font-size:clamp(26px,2.2vw,36px)}
+.project-visual img{object-fit:contain!important;object-position:center!important;background:#EAF4FF!important}
+#seo{padding-bottom:64px}
 
 /* ==================== NEXT-LEVEL GLASSMORPHISM, SCROLL PROGRESS & WHITE/BLUE CURSOR ==================== */
 .glass-card,.service-card,.project,.about-card,.tool,.testimonial,.faq,.education,.process,.stats,.contact-form,.glass-contact,.glass-pill,.availability{

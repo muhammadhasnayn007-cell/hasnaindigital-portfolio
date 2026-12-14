@@ -117,8 +117,8 @@ module.exports = async function adminAnalytics(req, res) {
       .limit(5000);
     if (error) throw error;
     const rawEvents = data || [];
-    // Exclude internal rate-limit marker rows (rl_*) from visitor/page-view analytics
-    const allEvents = rawEvents.filter((e) => !String(e.event_name || '').startsWith('rl_'));
+    // Exclude internal rate-limit and dashboard-reset marker rows from visitor/page-view analytics
+    const allEvents = rawEvents.filter((e) => !String(e.event_name || '').startsWith('rl_') && e.path !== '/api/admin-settings/dashboard-reset');
     const isHistory = req.query?.history === '1';
     const dashboardResetAt = await getDashboardResetAt(auth.admin);
     const dashboardResetMs = dashboardResetAt ? Date.parse(dashboardResetAt) : NaN;
