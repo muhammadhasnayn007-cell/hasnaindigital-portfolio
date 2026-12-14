@@ -31,6 +31,7 @@
     dashboardResetAt: null,
     historyData: null,
     selectedInquiry: null,
+    hasUnsavedEdits: false,
     pollTimer: null,
     lastSessionSlideAt: 0,
     theme: localStorage.getItem('hxsn_cmd_theme') || 'dark'
@@ -191,10 +192,11 @@
   /* ==================== DATA LOADING ==================== */
   let activeRefreshPromise = null;
 
-  async function loadAllData({ manual = false } = {}) {
+  async function loadAllData({ manual = false, preserveScroll = false } = {}) {
     if (activeRefreshPromise) return activeRefreshPromise;
     const btn = $('#refreshAllBtn');
     btn?.classList.add('is-spinning');
+    const savedScrollY = preserveScroll ? window.scrollY : null;
     activeRefreshPromise = (async () => {
       try {
         const results = await Promise.allSettled([
@@ -210,6 +212,9 @@
         syncProfileChrome();
         renderCurrentView();
         renderNotifications();
+        if (savedScrollY !== null) {
+          requestAnimationFrame(() => window.scrollTo(0, savedScrollY));
+        }
         const failed = results.filter((r) => r.status === 'rejected');
         if (manual) {
           toast(failed.length ? 'Refreshed with some warnings.' : 'Dashboard data refreshed.');
@@ -608,7 +613,7 @@
                 ? state.inquiries
                     .slice(0, 3)
                     .map(
-                      (m) => `<button type="button" class="hx-recent-btn" data-open-id="${escapeHtml(m.id)}">
+                      (m) => `<button type="button" class="hx-recent-btn" data-open-id="${escapeHtml(m.id)}" data-ctx-type="inquiry" data-ctx-id="${escapeHtml(m.id)}" data-ctx-label="${escapeHtml(`${m.full_name} (${m.reference_id || 'Enquiry'})`)}">
                         <div class="hx-avatar">${escapeHtml(initials(m.full_name))}</div>
                         <div class="grow">
                           <div class="hx-recent-name">${escapeHtml(m.full_name)}</div>
@@ -754,7 +759,7 @@
                 pageRows.length
                   ? pageRows
                       .map(
-                        (i) => `<tr>
+                        (i) => `<tr data-ctx-type="inquiry" data-ctx-id="${escapeHtml(i.id)}" data-ctx-label="${escapeHtml(`${i.full_name} (${i.reference_id || 'Enquiry'})`)}">
                           <td><strong>${escapeHtml(i.full_name)}</strong><br><small style="color:var(--text-secondary)">${escapeHtml(i.email)} · ${escapeHtml(i.reference_id || '')}</small></td>
                           <td>${escapeHtml(i.project_type || 'General')}<br><small style="color:var(--mint)">${escapeHtml(i.budget || 'Budget TBD')}</small></td>
                           <td>${escapeHtml(i.timeline || 'Flexible')}</td>
@@ -1474,7 +1479,7 @@
                 <tbody>
                   ${
                     histInq.length
-                      ? histInq.map((i) => `<tr>
+                      ? histInq.map((i) => `<tr data-ctx-type="inquiry" data-ctx-id="${escapeHtml(i.id)}" data-ctx-label="${escapeHtml(`${i.full_name} (${i.reference_id || 'Enquiry'})`)}">
                           <td><strong>${escapeHtml(i.full_name)}</strong><br><small style="color:var(--text-secondary)">${escapeHtml(i.email)} · ${escapeHtml(i.reference_id || '')}</small></td>
                           <td>${escapeHtml(i.project_type || 'General')}<br><small style="color:var(--mint)">${escapeHtml(i.budget || 'TBD')}</small></td>
                           <td><small>${escapeHtml(formatPkt(i.created_at))}</small></td>
@@ -1571,7 +1576,7 @@
   }
 
   /* ==================== SLIDE-OVER INQUIRY DRAWER ==================== */
-  function openInquiryDrawer(id) {
+  function openInquiryDrawer(id, { focusEdit = false } = {}) {
     const item = state.inquiries.find((i) => i.id === id);
     if (!item) return;
     state.selectedInquiry = item;
@@ -1617,7 +1622,10 @@
       </div>`;
 
     $('#inquiryDrawer').hidden = false;
-    $('#closeDrawerBtn')?.addEventListener('click', () => { $('#inquiryDrawer').hidden = true; });
+    $('#closeDrawerBtn')?.addEventListener('click', () => { state.hasUnsavedEdits = false; $('#inquiryDrawer').hidden = true; });
+    if (focusEdit) {
+      requestAnimationFrame(() => $('#drawerStatusSel')?.focus());
+    }
     $('#drawerReadBtn')?.addEventListener('click', async () => {
       const { res } = await apiJson('/api/admin-inquiries', {
         method: 'PATCH',
@@ -2076,9 +2084,205 @@
         $('#inquiryDrawer').hidden = true;
         const sf = $('#startFreshModal');
         if (sf) sf.hidden = true;
+        const cm = $('#ctxConfirmModal');
+        if (cm) cm.hidden = true;
+        const menu = $('#ctxMenu');
+        if (menu) menu.hidden = true;
         $('#notifDropdown').hidden = true;
         $('#profileDropdown').hidden = true;
         $('#cmdSidebar')?.classList.remove('is-mobile-open');
+      }
+    });
+
+    document.addEventListener('input', (e) => {
+      if (e.target.closest('#viewContainer form, #drawerBody')) state.hasUnsavedEdits = true;
+    });
+    document.addEventListener('submit', () => {
+      state.hasUnsavedEdits = false;
+    });
+
+    /* ==================== RIGHT-CLICK CONTEXT MENU ==================== */
+    const ctxMenu = $('#ctxMenu');
+    const ctxConfirmModal = $('#ctxConfirmModal');
+    let ctxConfirmHandler = null;
+    let ctxReturnFocus = null;
+
+    const closeCtxMenu = ({ restoreFocus = false } = {}) => {
+      if (!ctxMenu || ctxMenu.hidden) return;
+      ctxMenu.hidden = true;
+      ctxMenu.innerHTML = '';
+      if (restoreFocus && ctxReturnFocus && typeof ctxReturnFocus.focus === 'function') {
+        ctxReturnFocus.focus();
+      }
+      ctxReturnFocus = null;
+    };
+
+    const openCtxConfirm = ({ title, message, confirmText = 'Confirm', onConfirm }) => {
+      if (!ctxConfirmModal) return;
+      $('#ctxConfirmTitle').textContent = title;
+      $('#ctxConfirmMessage').textContent = message;
+      const okBtn = $('#ctxConfirmOkBtn');
+      okBtn.textContent = confirmText;
+      ctxConfirmHandler = onConfirm;
+      ctxConfirmModal.hidden = false;
+      okBtn.focus();
+    };
+
+    $('#ctxConfirmCancelBtn')?.addEventListener('click', () => {
+      ctxConfirmModal.hidden = true;
+      ctxConfirmHandler = null;
+    });
+    ctxConfirmModal?.addEventListener('click', (e) => {
+      if (e.target.id === 'ctxConfirmModal') {
+        ctxConfirmModal.hidden = true;
+        ctxConfirmHandler = null;
+      }
+    });
+    $('#ctxConfirmOkBtn')?.addEventListener('click', async () => {
+      const okBtn = $('#ctxConfirmOkBtn');
+      const fn = ctxConfirmHandler;
+      if (!fn || okBtn.disabled) return;
+      okBtn.disabled = true;
+      try {
+        await fn();
+      } finally {
+        okBtn.disabled = false;
+        ctxConfirmModal.hidden = true;
+        ctxConfirmHandler = null;
+      }
+    });
+
+    const runCtxAction = async (action, record) => {
+      closeCtxMenu();
+      if (action === 'refresh') {
+        await loadAllData({ manual: true, preserveScroll: true });
+        return;
+      }
+      if (action === 'reload') {
+        if (state.hasUnsavedEdits) {
+          openCtxConfirm({
+            title: 'Reload Page?',
+            message: 'You have unsaved edits on this page. Reloading will discard them.',
+            confirmText: 'Reload Page',
+            onConfirm: () => { window.location.reload(); }
+          });
+          return;
+        }
+        window.location.reload();
+        return;
+      }
+      if (!record?.id) return;
+      if (action === 'view') {
+        openInquiryDrawer(record.id);
+        return;
+      }
+      if (action === 'edit') {
+        openInquiryDrawer(record.id, { focusEdit: true });
+        return;
+      }
+      if (action === 'delete') {
+        openCtxConfirm({
+          title: 'Delete Enquiry?',
+          message: `Permanently delete enquiry for ${record.label || record.id}? This action cannot be undone.`,
+          confirmText: 'Delete',
+          onConfirm: async () => {
+            try {
+              const { res, data } = await apiJson('/api/admin-inquiries', {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id: record.id })
+              });
+              if (!res.ok || !data.success) {
+                toast(data.error || 'Could not delete enquiry.');
+                return;
+              }
+              state.inquiries = state.inquiries.filter((x) => x.id !== record.id);
+              if (state.selectedInquiry?.id === record.id) {
+                $('#inquiryDrawer').hidden = true;
+                state.selectedInquiry = null;
+              }
+              renderCurrentView();
+              renderNotifications();
+              toast(`Deleted ${record.label || 'enquiry'}.`);
+            } catch (err) {
+              toast(err.message || 'Could not delete enquiry.');
+            }
+          }
+        });
+      }
+    };
+
+    document.addEventListener('contextmenu', (e) => {
+      if ($('#cmdShell')?.hidden || !ctxMenu) return;
+      if (e.target.closest('input, textarea, select, [contenteditable="true"], [contenteditable=""]')) {
+        closeCtxMenu();
+        return;
+      }
+      e.preventDefault();
+      ctxReturnFocus = document.activeElement;
+      const recEl = e.target.closest('[data-ctx-type="inquiry"]');
+      const record = recEl
+        ? { type: 'inquiry', id: recEl.dataset.ctxId, label: recEl.dataset.ctxLabel }
+        : null;
+
+      const items = [];
+      if (record) {
+        items.push(
+          { action: 'view', label: 'View Details', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>' },
+          { action: 'edit', label: 'Edit', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>' },
+          { action: 'delete', label: 'Delete', danger: true, icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>' },
+          { sep: true }
+        );
+      }
+      items.push(
+        { action: 'refresh', label: 'Refresh Data', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>' },
+        { action: 'reload', label: 'Reload Page', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>' }
+      );
+
+      ctxMenu.innerHTML = items.map((it) => it.sep
+        ? '<div class="ctx-sep" role="separator"></div>'
+        : `<button type="button" class="ctx-item${it.danger ? ' is-danger' : ''}" role="menuitem" data-ctx-action="${it.action}">${it.icon}<span>${it.label}</span></button>`
+      ).join('');
+      ctxMenu.hidden = false;
+
+      const rect = ctxMenu.getBoundingClientRect();
+      const left = Math.max(8, Math.min(e.clientX, window.innerWidth - rect.width - 8));
+      const top = Math.max(8, Math.min(e.clientY, window.innerHeight - rect.height - 8));
+      ctxMenu.style.left = `${left}px`;
+      ctxMenu.style.top = `${top}px`;
+
+      const menuBtns = Array.from(ctxMenu.querySelectorAll('.ctx-item'));
+      menuBtns.forEach((btn) => btn.addEventListener('click', () => runCtxAction(btn.dataset.ctxAction, record)));
+      menuBtns[0]?.focus();
+    });
+
+    ctxMenu?.addEventListener('keydown', (e) => {
+      const btns = Array.from(ctxMenu.querySelectorAll('.ctx-item'));
+      if (!btns.length) return;
+      const idx = btns.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        btns[(idx + 1) % btns.length].focus();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        btns[(idx - 1 + btns.length) % btns.length].focus();
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        btns[0].focus();
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        btns[btns.length - 1].focus();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        closeCtxMenu({ restoreFocus: true });
+      } else if (e.key === 'Tab') {
+        closeCtxMenu();
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      if (ctxMenu && !ctxMenu.hidden && !ctxMenu.contains(e.target)) {
+        closeCtxMenu();
       }
     });
 

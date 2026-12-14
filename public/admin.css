@@ -848,6 +848,56 @@ a { color: inherit; }
 .tb-icon-btn.is-spinning svg {
   animation: hxSpin 750ms linear infinite;
 }
+.ctx-menu {
+  position: fixed;
+  z-index: 95;
+  min-width: 215px;
+  padding: 6px;
+  border-radius: 16px;
+  background: rgba(13, 18, 30, 0.92);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  animation: formSwitchIn 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+[data-theme="light"] .ctx-menu {
+  background: rgba(255, 255, 255, 0.95);
+  border-color: var(--border-subtle);
+  box-shadow: 0 18px 38px rgba(15, 23, 42, 0.18);
+}
+.ctx-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, transform 140ms ease;
+}
+.ctx-item svg { width: 15px; height: 15px; flex-shrink: 0; opacity: 0.86; }
+.ctx-item:hover, .ctx-item:focus-visible {
+  background: rgba(81, 131, 211, 0.22);
+  outline: none;
+}
+.ctx-item.is-danger { color: #FF8E9B; }
+.ctx-item.is-danger:hover, .ctx-item.is-danger:focus-visible {
+  background: rgba(255, 89, 107, 0.18);
+  color: #FFB3BC;
+}
+.ctx-sep {
+  height: 1px;
+  margin: 5px 8px;
+  background: rgba(255, 255, 255, 0.08);
+}
+[data-theme="light"] .ctx-sep { background: rgba(15, 23, 42, 0.08); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }

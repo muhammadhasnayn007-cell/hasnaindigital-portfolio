@@ -94,6 +94,21 @@ module.exports = async function handler(req, res) {
       if (error) throw error;
       return res.status(200).json({ success: true, inquiry: data });
     }
+    if (req.method === 'DELETE') {
+      const id = typeof req.body?.id === 'string'
+        ? req.body.id.trim()
+        : (typeof req.query?.id === 'string' ? req.query.id.trim() : '');
+      if (!id) return res.status(400).json({ success: false, error: 'Valid inquiry ID is required.' });
+      const { data, error } = await auth.admin
+        .from('project_inquiries')
+        .delete()
+        .eq('id', id)
+        .select('id, reference_id')
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) return res.status(404).json({ success: false, error: 'Enquiry not found.' });
+      return res.status(200).json({ success: true, deletedId: data.id, referenceId: data.reference_id });
+    }
     return res.status(405).json({ success: false, error: 'Method not allowed.' });
   } catch (error) {
     console.error('[v0] Admin inquiries failed:', error.message);
