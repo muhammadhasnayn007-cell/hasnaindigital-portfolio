@@ -2440,10 +2440,10 @@ img,svg,canvas{max-width:100%}
   .lower{padding-top:88px}
   .cta{margin-top:88px;padding:42px 0;align-items:flex-start}
   .cta h3{font-size:clamp(54px,15vw,78px)}
-  .contact{padding:88px 16px 84px}
-  .contact-copy h3{font-size:clamp(60px,17vw,86px);max-width:none}
+  .contact{width:100%;padding:88px 14px 84px}
+  .contact-copy h2,#contact-heading,.contact-copy h3{font-size:clamp(48px,13vw,72px);max-width:none}
   .contact-grid > *{min-width:0;max-width:100%}
-  .contact-form{width:100%;max-width:100%;padding:20px 0}
+  .contact-form{width:100%;max-width:100%;margin-inline:auto;padding:20px 16px}
   .field-row{grid-template-columns:1fr!important}
   .form-bottom{gap:20px}
   .form-bottom .btn{width:100%}
