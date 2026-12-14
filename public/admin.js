@@ -330,12 +330,18 @@
 
     const pts = series.map((d, idx) => {
       const val = d.views || d.events || 0;
+      const engaged = d.engaged || 0;
+      const visitors = d.uniqueVisitors || 0;
       const x = series.length === 1 ? padL + innerW / 2 : padL + (idx / (series.length - 1)) * innerW;
       const y = padT + innerH - (val / maxVal) * innerH;
-      return { x, y, val, label: String(d.key || d.date || ''), events: d.events, conversions: d.conversions };
+      const yEngaged = padT + innerH - (engaged / maxVal) * innerH;
+      return { x, y, yEngaged, val, engaged, visitors, label: String(d.key || d.date || ''), events: d.events, conversions: d.conversions };
     });
 
     const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+    const engagedPath = pts.some((p) => p.engaged > 0)
+      ? pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.yEngaged.toFixed(1)}`).join(' ')
+      : '';
     const areaPath = `${linePath} L ${pts[pts.length - 1].x.toFixed(1)} ${(padT + innerH).toFixed(1)} L ${pts[0].x.toFixed(1)} ${(padT + innerH).toFixed(1)} Z`;
 
     const yTicks = [0, 0.33, 0.66, 1].map((t) => {
@@ -363,17 +369,18 @@
           </linearGradient>
         </defs>
         ${yTicks}
-        <path d="${areaPath}" fill="url(#hxsnAreaGrad)"/>
-        <path d="${linePath}" fill="none" stroke="#5183d3" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+        <path class="hx-area-fade" d="${areaPath}" fill="url(#hxsnAreaGrad)"/>
+        <path class="hx-line-draw" pathLength="100" d="${linePath}" fill="none" stroke="#5183d3" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+        ${engagedPath ? `<path class="hx-line-draw" pathLength="100" d="${engagedPath}" fill="none" stroke="#68eda8" stroke-width="2" stroke-dasharray="4 4" stroke-linejoin="round" stroke-linecap="round"/>` : ''}
         <line x1="${padL}" y1="${padT + innerH + 6}" x2="${w - padR}" y2="${padT + innerH + 6}" stroke="rgba(104,237,168,0.22)" stroke-width="3" stroke-linecap="round"/>
         <line x1="${padL}" y1="${padT + innerH + 6}" x2="${activePt.x.toFixed(1)}" y2="${padT + innerH + 6}" stroke="#68eda8" stroke-width="3" stroke-linecap="round"/>
-        <circle id="chartGlow" cx="${activePt.x.toFixed(1)}" cy="${activePt.y.toFixed(1)}" r="10" fill="rgba(102,159,255,0.34)"/>
+        <circle id="chartGlow" class="hx-glow-pulse" cx="${activePt.x.toFixed(1)}" cy="${activePt.y.toFixed(1)}" r="10" fill="rgba(102,159,255,0.34)"/>
         <circle id="chartDot" cx="${activePt.x.toFixed(1)}" cy="${activePt.y.toFixed(1)}" r="4.5" fill="#ffffff" stroke="#5183d3" stroke-width="2"/>
         ${pts.map((p, idx) => `<circle class="chart-hit" data-idx="${idx}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="14" fill="transparent" style="cursor:pointer"/>`).join('')}
       </svg>
       <div id="chartTooltip" class="chart-tooltip" style="left:${Math.min(68, Math.max(18, (activePt.x / w) * 100))}%;top:${Math.max(22, (activePt.y / h) * 100)}%">
         <small>${escapeHtml(activePt.label)}</small>
-        ${activePt.val} views · ${activePt.events} events
+        ${activePt.val} views · ${activePt.visitors} visitors · ${activePt.events} events
       </div>`;
 
     container.querySelectorAll('.chart-hit').forEach((hit) => {
@@ -387,7 +394,7 @@
         if (tip) {
           tip.style.left = `${Math.min(68, Math.max(18, (p.x / w) * 100))}%`;
           tip.style.top = `${Math.max(22, (p.y / h) * 100)}%`;
-          tip.innerHTML = `<small>${escapeHtml(p.label)}</small>${p.val} views · ${p.events} events`;
+          tip.innerHTML = `<small>${escapeHtml(p.label)}</small>${p.val} views · ${p.visitors} visitors · ${p.events} events`;
         }
       });
     });
@@ -532,9 +539,9 @@
           <div id="areaChartBox" class="hx-plot"></div>
           <div class="hx-months" id="hxMonths"></div>
           <div class="hx-legend">
-            <b></b>Visitors <b class="is-ret"></b>Returning
+            <b></b>Visitors <b class="is-ret"></b>Engaged Sessions
             <div class="grow"></div>
-            <span class="hx-mut">Total Events: ${Number(a.totalEvents || 0).toLocaleString()} · Conversion: ${a.conversionRate || 0}%</span>
+            <span class="hx-mut">Unique: ${Number(a.uniqueVisitors || 0).toLocaleString()} · Engaged: ${a.engagementRate || 0}% · Events: ${Number(a.totalEvents || 0).toLocaleString()} · Conv: ${a.conversionRate || 0}%</span>
           </div>
         </section>
 
@@ -1001,18 +1008,62 @@
 
   /* ==================== WEBSITE ANALYTICS FULL VIEW ==================== */
   function renderAnalyticsFullView() {
-    const a = state.analytics || { pageViews: 0, totalEvents: 0, contactStarts: 0, contactSuccesses: 0, conversionRate: 0, topPaths: [], devices: {}, series: [] };
+    const a = state.analytics || {
+      pageViews: 0,
+      uniqueVisitors: 0,
+      engagedSessions: 0,
+      engagementRate: 0,
+      avgEventsPerSession: 0,
+      assistantInteractions: 0,
+      totalEvents: 0,
+      contactStarts: 0,
+      contactSuccesses: 0,
+      conversionRate: 0,
+      topPaths: [],
+      topReferrers: [],
+      topServices: [],
+      devices: {},
+      series: []
+    };
+    const renderMeterList = (items, labelKey, countKey = 'count', emptyText = 'No measurements recorded yet.') => {
+      if (!items || !items.length) return `<div class="empty-box">${escapeHtml(emptyText)}</div>`;
+      const maxC = Math.max(1, ...items.map((x) => Number(x[countKey] || 0)));
+      const totalC = Math.max(1, items.reduce((sum, x) => sum + Number(x[countKey] || 0), 0));
+      return items
+        .map((item) => {
+          const val = Number(item[countKey] || 0);
+          const pct = Math.round((val / maxC) * 100);
+          const share = ((val / totalC) * 100).toFixed(1);
+          return `
+            <div class="meter-row">
+              <div class="meter-head">
+                <strong>${escapeHtml(item[labelKey])}</strong>
+                <span>${val.toLocaleString()} <small>(${share}%)</small></span>
+              </div>
+              <div class="meter-track"><div class="meter-fill" style="width:${pct}%"></div></div>
+            </div>`;
+        })
+        .join('');
+    };
+    const deviceItems = Object.entries(a.devices || {})
+      .sort((x, y) => y[1] - x[1])
+      .map(([device, count]) => ({ device: device.charAt(0).toUpperCase() + device.slice(1), count }));
+
     $('#viewContainer').innerHTML = `
       <div class="view-panel">
         <div class="kpi-strip">
-          <div class="kpi-box"><small>Page Views (${state.analyticsDays}d)</small><strong>${a.pageViews || 0}</strong></div>
-          <div class="kpi-box"><small>Total Events</small><strong>${a.totalEvents || 0}</strong></div>
-          <div class="kpi-box"><small>Inquiry Starts</small><strong>${a.contactStarts || 0}</strong></div>
+          <div class="kpi-box"><small>Page Views (${state.analyticsDays}d)</small><strong>${Number(a.pageViews || 0).toLocaleString()}</strong></div>
+          <div class="kpi-box"><small>Unique Visitors</small><strong>${Number(a.uniqueVisitors || 0).toLocaleString()}</strong></div>
+          <div class="kpi-box"><small>Engaged Sessions</small><strong style="color:var(--mint)">${Number(a.engagedSessions || 0).toLocaleString()} <small style="font-size:12px;color:var(--text-secondary)">(${a.engagementRate || 0}%)</small></strong></div>
+          <div class="kpi-box"><small>Avg Events / Session</small><strong>${a.avgEventsPerSession || 0}</strong></div>
+          <div class="kpi-box"><small>Total Events</small><strong>${Number(a.totalEvents || 0).toLocaleString()}</strong></div>
+          <div class="kpi-box"><small>Inquiry Starts / Sent</small><strong>${a.contactStarts || 0} / ${a.contactSuccesses || 0}</strong></div>
           <div class="kpi-box"><small>Conversion Rate</small><strong style="color:var(--mint)">${a.conversionRate || 0}%</strong></div>
+          <div class="kpi-box"><small>JARVIS AI Chats</small><strong>${Number(a.assistantInteractions || 0).toLocaleString()}</strong></div>
         </div>
         <section class="card-glass card-analytics">
           <div class="card-head">
-            <h2 style="margin:0;font-size:18px;">Traffic &amp; Event Trend</h2>
+            <h2 style="margin:0;font-size:18px;">Traffic &amp; Event Trend (Measured)</h2>
             <div class="filter-pills" id="fullAnalyticsFilters">
               ${[365, 180, 90, 30, 7, 1].map((d) => `<button type="button" class="filter-pill ${state.analyticsDays === d && !state.analyticsFrom ? 'is-active' : ''}" data-days="${d}">${d === 365 ? '1Y' : d === 1 ? 'Today' : `${d}D`}</button>`).join('')}
             </div>
@@ -1024,14 +1075,24 @@
           </form>
           <div id="fullAreaBox" class="chart-box"></div>
         </section>
-        <section class="card-glass">
-          <h3 style="margin:0 0 12px;font-size:16px;">Top Tracked Paths</h3>
-          ${
-            (a.topPaths || []).length
-              ? a.topPaths.map((p) => `<div class="tb-dd-item"><strong>${escapeHtml(p.path)}</strong><small style="color:var(--mint)">${p.count} events</small></div>`).join('')
-              : '<div class="empty-box">No path breakdown recorded yet.</div>'
-          }
-        </section>
+        <div class="analytics-breakdown-grid">
+          <section class="card-glass">
+            <h3 style="margin:0 0 12px;font-size:16px;">Top Tracked Pages</h3>
+            ${renderMeterList(a.topPaths, 'path', 'count', 'No page path breakdown recorded yet.')}
+          </section>
+          <section class="card-glass">
+            <h3 style="margin:0 0 12px;font-size:16px;">Traffic Sources (Referrers)</h3>
+            ${renderMeterList(a.topReferrers, 'source', 'count', 'No referrer data recorded yet.')}
+          </section>
+          <section class="card-glass">
+            <h3 style="margin:0 0 12px;font-size:16px;">Device Breakdown</h3>
+            ${renderMeterList(deviceItems, 'device', 'count', 'No device measurements recorded yet.')}
+          </section>
+          <section class="card-glass">
+            <h3 style="margin:0 0 12px;font-size:16px;">Top Interested Services</h3>
+            ${renderMeterList(a.topServices, 'service', 'count', 'No service interactions recorded yet.')}
+          </section>
+        </div>
       </div>`;
     renderAreaChart($('#fullAreaBox'), a.series);
     $$('#fullAnalyticsFilters button').forEach((btn) =>

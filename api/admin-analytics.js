@@ -28,7 +28,7 @@ module.exports = async function adminAnalytics(req, res) {
     const until = new Date(untilMs).toISOString();
     let query = auth.admin
       .from('analytics_events')
-      .select('event_name, path, device_category, created_at')
+      .select('event_name, path, device_category, session_id, referrer_host, metadata, created_at')
       .gte('created_at', since);
     if (customFrom && customTo && typeof query.lte === 'function') {
       query = query.lte('created_at', until);
@@ -50,14 +50,20 @@ module.exports = async function adminAnalytics(req, res) {
     const contactSuccesses = byEvent.contact_success || 0;
     const pageViews = byEvent.page_view || 0;
 
-    // Build real time-series buckets (monthly for 180/365d, daily for 7/30/90d)
+    // Build real time-series buckets & session-level measurements
     const spanDays = Math.max(1, Math.round((untilMs - sinceMs) / 86400000));
     const useMonthly = spanDays > 90;
     const bucketMap = new Map();
+    const sessionEventCounts = new Map();
+    const bucketSessions = new Map();
+    const bucketSessionEventCounts = new Map();
     const midMs = sinceMs + (untilMs - sinceMs) / 2;
     let firstHalf = 0;
     let secondHalf = 0;
     for (const ev of events) {
+      if (ev.session_id) {
+        sessionEventCounts.set(ev.session_id, (sessionEventCounts.get(ev.session_id) || 0) + 1);
+      }
       const parsedDate = ev.created_at ? new Date(ev.created_at) : null;
       const hasValidDate = parsedDate && !Number.isNaN(parsedDate.getTime());
       if (!hasValidDate) continue;
@@ -67,17 +73,39 @@ module.exports = async function adminAnalytics(req, res) {
       const key = useMonthly
         ? `${parsedDate.getUTCFullYear()}-${String(parsedDate.getUTCMonth() + 1).padStart(2, '0')}`
         : parsedDate.toISOString().slice(0, 10);
-      const cur = bucketMap.get(key) || { key, views: 0, events: 0, conversions: 0 };
+      const cur = bucketMap.get(key) || { key, views: 0, events: 0, conversions: 0, uniqueVisitors: 0, engaged: 0 };
       cur.events += 1;
       if (ev.event_name === 'page_view') cur.views += 1;
       if (ev.event_name === 'contact_success') cur.conversions += 1;
       bucketMap.set(key, cur);
+      if (ev.session_id) {
+        if (!bucketSessions.has(key)) bucketSessions.set(key, new Set());
+        bucketSessions.get(key).add(ev.session_id);
+        if (!bucketSessionEventCounts.has(key)) bucketSessionEventCounts.set(key, new Map());
+        const bMap = bucketSessionEventCounts.get(key);
+        bMap.set(ev.session_id, (bMap.get(ev.session_id) || 0) + 1);
+      }
+    }
+    for (const [key, cur] of bucketMap.entries()) {
+      const sSet = bucketSessions.get(key);
+      cur.uniqueVisitors = sSet ? sSet.size : 0;
+      const bMap = bucketSessionEventCounts.get(key);
+      cur.engaged = bMap ? [...bMap.values()].filter((c) => c >= 2).length : 0;
     }
     const series = [...bucketMap.values()].sort((a, b) => a.key.localeCompare(b.key));
     const growthPct = firstHalf > 0 ? Number((((secondHalf - firstHalf) / firstHalf) * 100).toFixed(1)) : null;
 
+    const uniqueVisitors = sessionEventCounts.size;
+    const engagedSessions = [...sessionEventCounts.values()].filter((c) => c >= 2).length;
+    const engagementRate = uniqueVisitors ? Number(((engagedSessions / uniqueVisitors) * 100).toFixed(1)) : 0;
+    const avgEventsPerSession = uniqueVisitors ? Number((events.length / uniqueVisitors).toFixed(1)) : 0;
+    const assistantInteractions = byEvent.assistant_interaction || 0;
+    const serviceEngagements = byEvent.service_engagement || 0;
+
     const pathCounts = new Map();
     const deviceCounts = new Map();
+    const referrerCounts = new Map();
+    const serviceCounts = new Map();
     for (const ev of events) {
       if (ev.path && ev.path !== '/api/rate-limit') {
         pathCounts.set(ev.path, (pathCounts.get(ev.path) || 0) + 1);
@@ -85,11 +113,25 @@ module.exports = async function adminAnalytics(req, res) {
       if (ev.device_category) {
         deviceCounts.set(ev.device_category, (deviceCounts.get(ev.device_category) || 0) + 1);
       }
+      const ref = ev.referrer_host ? String(ev.referrer_host).toLowerCase() : 'Direct / None';
+      referrerCounts.set(ref, (referrerCounts.get(ref) || 0) + 1);
+      const svc = ev.metadata && typeof ev.metadata.service === 'string' ? ev.metadata.service.trim() : '';
+      if (svc) {
+        serviceCounts.set(svc, (serviceCounts.get(svc) || 0) + 1);
+      }
     }
     const topPaths = [...pathCounts.entries()]
       .sort((a, b) => b[1] - a[1])
       .slice(0, 6)
       .map(([path, count]) => ({ path, count }));
+    const topReferrers = [...referrerCounts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6)
+      .map(([source, count]) => ({ source, count }));
+    const topServices = [...serviceCounts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6)
+      .map(([service, count]) => ({ service, count }));
     const devices = Object.fromEntries(deviceCounts.entries());
 
     return res.json({
@@ -98,12 +140,20 @@ module.exports = async function adminAnalytics(req, res) {
       totalEvents: events.length,
       byEvent,
       pageViews,
+      uniqueVisitors,
+      engagedSessions,
+      engagementRate,
+      avgEventsPerSession,
+      assistantInteractions,
+      serviceEngagements,
       contactStarts,
       contactSuccesses,
       conversionRate: contactStarts ? Number((contactSuccesses / contactStarts * 100).toFixed(1)) : 0,
       growthPct,
       series,
       topPaths,
+      topReferrers,
+      topServices,
       devices
     });
   } catch (error) { console.error('[v0] Admin analytics failed:', error.message); return res.status(503).json({success:false,error:'Analytics report unavailable.'}); }

@@ -241,11 +241,13 @@ a { color: inherit; }
   min-height: 100vh; width: 100%; max-width: 100%; padding: 12px 14px 16px; margin: 0;
 }
 .cmd-sidebar {
-  width: 72px; flex-shrink: 0; background: rgba(255, 255, 255, 0.024);
-  border: 1px solid rgba(255, 255, 255, 0.032); border-radius: 24px;
+  width: 72px; flex-shrink: 0; background: rgba(16, 22, 36, 0.54);
+  backdrop-filter: blur(22px) saturate(145%); -webkit-backdrop-filter: blur(22px) saturate(145%);
+  border: 1px solid rgba(255, 255, 255, 0.065); border-radius: 24px;
   padding: 16px 10px; display: flex; flex-direction: column; align-items: center;
   position: sticky; top: 14px; height: calc(100vh - 28px);
-  box-shadow: var(--shadow-card); transition: width var(--transition);
+  box-shadow: var(--shadow-card), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  transition: width var(--transition), border-color var(--transition);
 }
 [data-theme="light"] .cmd-sidebar { background: var(--bg-sidebar); border-color: var(--border-subtle); }
 .cmd-sidebar.is-expanded { width: 232px; align-items: stretch; padding: 16px 14px; }
@@ -364,13 +366,23 @@ a { color: inherit; }
 }
 .hx-sec {
   border-radius: 25px;
-  background: linear-gradient(160deg, rgba(25, 35, 52, 0.56), #080b11 60%);
-  border: 1px solid rgba(255, 255, 255, 0.03);
+  background: linear-gradient(160deg, rgba(25, 38, 60, 0.56), rgba(8, 12, 20, 0.72) 65%);
+  backdrop-filter: blur(22px) saturate(145%); -webkit-backdrop-filter: blur(22px) saturate(145%);
+  border: 1px solid rgba(255, 255, 255, 0.065);
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   padding: 24px;
   min-width: 0;
   position: relative;
   overflow: hidden;
-  animation: dashCardIn 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: dashCardIn 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), border-color 240ms ease, box-shadow 240ms ease;
+}
+.dash-grid > .hx-sec:nth-child(2) { animation-delay: 60ms; }
+.dash-grid > .hx-sec:nth-child(3) { animation-delay: 120ms; }
+.dash-grid > .hx-sec:nth-child(4) { animation-delay: 180ms; }
+.hx-sec:hover {
+  border-color: rgba(102, 159, 255, 0.22);
+  box-shadow: 0 26px 56px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 [data-theme="light"] .hx-sec {
   background: rgba(255, 255, 255, 0.9);
@@ -728,6 +740,64 @@ a { color: inherit; }
   .tb-brand-meta { width: 100%; }
   .tb-right { width: 100%; justify-content: flex-end; }
   .card-glass, .hx-sec, .hx-right { padding: 16px; border-radius: 20px; }
+}
+@keyframes hxLineDraw {
+  from { stroke-dashoffset: 100; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes hxAreaFade {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes hxGlowPulse {
+  0%, 100% { opacity: 0.35; transform: scale(1); }
+  50% { opacity: 0.72; transform: scale(1.22); }
+}
+@keyframes hxMeterGrow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.hx-line-draw {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 0;
+  animation: hxLineDraw 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.hx-area-fade {
+  transform-origin: bottom center;
+  animation: hxAreaFade 700ms ease-out both;
+}
+.hx-glow-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hxGlowPulse 2.6s ease-in-out infinite;
+}
+.analytics-breakdown-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.meter-row { margin-bottom: 12px; }
+.meter-row:last-child { margin-bottom: 0; }
+.meter-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; font-size: 13px; margin-bottom: 6px;
+}
+.meter-head strong { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meter-head span { color: var(--mint); font-weight: 600; font-variant-numeric: tabular-nums; flex-shrink: 0; }
+.meter-head small { color: var(--text-secondary); font-weight: 400; }
+.meter-track {
+  height: 7px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+}
+.meter-fill {
+  height: 100%; border-radius: 999px;
+  background: linear-gradient(90deg, #2563EB, #68eda8);
+  transform-origin: left center;
+  animation: hxMeterGrow 650ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@media (max-width: 900px) {
+  .analytics-breakdown-grid { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
