@@ -211,7 +211,7 @@ document.addEventListener('DOMContentLoaded',()=>{
       deliverables: ['Technical audit direction', 'Keyword-cluster framework', 'Search measurement plan'],
       outcome: 'Concept outcome: an SEO audit and keyword-cluster framework for demonstrating technical search strategy.',
       tags: ['TECHNICAL SEO', 'ON-PAGE', 'ANALYTICS'],
-      img: 'images/project-seo.svg'
+      img: 'images/project-seo.jpg'
     },
     'Digital Marketing': {
       title: 'GROWTH MARKETING CAMPAIGN',
@@ -223,7 +223,7 @@ document.addEventListener('DOMContentLoaded',()=>{
       deliverables: ['Funnel architecture', 'Landing-page messaging', 'Conversion tracking framework'],
       outcome: 'Concept outcome: a campaign and measurement framework for planning content, landing pages, and conversion events.',
       tags: ['STRATEGY', 'CONTENT', 'CAMPAIGNS'],
-      img: 'images/project-marketing.svg'
+      img: 'images/project-marketing.jpg'
     },
     'Web Development': {
       title: 'BUSINESS WEBSITE BUILD',
@@ -236,7 +236,7 @@ document.addEventListener('DOMContentLoaded',()=>{
       deliverables: ['Responsive portfolio structure', 'Contact and enquiry flow', 'SEO and accessibility foundations'],
       outcome: 'Concept outcome: a responsive case-study direction for demonstrating web development and enquiry workflows.',
       tags: ['HTML/CSS', 'JAVASCRIPT', 'RESPONSIVE'],
-      img: 'images/project-web.svg'
+      img: 'images/project-web.jpg'
     },
     'UI/UX Design': {
       title: 'PRODUCT UX EXPERIENCE',
@@ -248,7 +248,7 @@ document.addEventListener('DOMContentLoaded',()=>{
       deliverables: ['User-flow direction', 'Wireframe structure', 'Reusable interface patterns'],
       outcome: 'Concept outcome: an accessible UI prototype direction with documented user flows and reusable interface patterns.',
       tags: ['RESEARCH', 'WIREFRAMES', 'SYSTEM'],
-      img: 'images/project-ui.svg'
+      img: 'images/project-ui.jpg'
     }
   };
 
