@@ -107,10 +107,61 @@ document.addEventListener('DOMContentLoaded',()=>{
   // Large HASNAIN watermark is animated right-to-left by CSS.
   // Keep it deterministic on scroll rather than overriding the CSS animation.
 
-  // Cursor glow
+  // Scroll progress bar
+  const scrollBar=document.createElement('div');
+  scrollBar.className='hxsn-scroll-progress';
+  scrollBar.setAttribute('aria-hidden','true');
+  document.body.appendChild(scrollBar);
+  const updateScrollProgress=()=>{
+    const maxScroll=Math.max(1,document.documentElement.scrollHeight-window.innerHeight);
+    scrollBar.style.transform=`scaleX(${Math.min(1,Math.max(0,window.scrollY/maxScroll))})`;
+  };
+  addEventListener('scroll',updateScrollProgress,{passive:true});
+  addEventListener('resize',updateScrollProgress,{passive:true});
+  updateScrollProgress();
+
+  // Cursor glow + Premium white & blue custom cursor
   const glow=$('.cursor-glow');
-  if(glow&&matchMedia('(pointer:fine)').matches) addEventListener('pointermove',e=>{glow.style.left=e.clientX+'px';glow.style.top=e.clientY+'px';},{passive:true});
+  const finePointer=matchMedia('(pointer:fine)').matches;
+  const prefersReducedMotion=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  if(glow&&finePointer) addEventListener('pointermove',e=>{glow.style.left=e.clientX+'px';glow.style.top=e.clientY+'px';},{passive:true});
   else if(glow)glow.remove();
+
+  if(finePointer&&!prefersReducedMotion){
+    document.documentElement.classList.add('has-premium-cursor');
+    const cDot=document.createElement('div');
+    const cRing=document.createElement('div');
+    cDot.className='hxsn-cursor-dot';
+    cRing.className='hxsn-cursor-ring';
+    cDot.setAttribute('aria-hidden','true');
+    cRing.setAttribute('aria-hidden','true');
+    document.body.append(cRing,cDot);
+    let tx=-100,ty=-100,rx=-100,ry=-100,rafId=0;
+    const renderCursor=()=>{
+      rx+=(tx-rx)*0.2;
+      ry+=(ty-ry)*0.2;
+      cDot.style.transform=`translate3d(${tx}px,${ty}px,0)`;
+      cRing.style.transform=`translate3d(${rx}px,${ry}px,0)`;
+      if(Math.abs(tx-rx)>0.2||Math.abs(ty-ry)>0.2){rafId=requestAnimationFrame(renderCursor);}
+      else{rafId=0;}
+    };
+    addEventListener('pointermove',e=>{
+      tx=e.clientX;ty=e.clientY;
+      cDot.classList.add('is-visible');
+      cRing.classList.add('is-visible');
+      const target=e.target;
+      const isText=Boolean(target&&target.closest&&target.closest('input,textarea,select,[contenteditable]'));
+      const isHover=Boolean(!isText&&target&&target.closest&&target.closest('a,button,.project,.service-card,.tool,.faq,.glass-contact,.chat-launcher,.custom-select-trigger,[role="button"]'));
+      const isNavy=Boolean(target&&target.closest&&target.closest('.footer,.premium-footer,.chat-header'));
+      cDot.classList.toggle('is-text',isText);cRing.classList.toggle('is-text',isText);
+      cDot.classList.toggle('is-hovering',isHover);cRing.classList.toggle('is-hovering',isHover);
+      cDot.classList.toggle('is-on-navy',isNavy);cRing.classList.toggle('is-on-navy',isNavy);
+      if(!rafId)rafId=requestAnimationFrame(renderCursor);
+    },{passive:true});
+    addEventListener('pointerdown',()=>cRing.classList.add('is-pressed'),{passive:true});
+    addEventListener('pointerup',()=>cRing.classList.remove('is-pressed'),{passive:true});
+    document.addEventListener('mouseleave',()=>{cDot.classList.remove('is-visible');cRing.classList.remove('is-visible');});
+  }
 
   // Pointer light inside cards + subtle 3D tilt
   if(matchMedia('(pointer:fine)').matches){
