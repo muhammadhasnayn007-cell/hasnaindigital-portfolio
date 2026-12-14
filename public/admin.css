@@ -842,6 +842,13 @@ a { color: inherit; }
 .sb-item:hover, .hx-pill:hover, .btn-sm:hover { transform: translateY(-1px); }
 .sb-item:active, .hx-pill:active, .btn-sm:active, .hx-act-sched:active, .hx-act-inbox:active { transform: scale(0.97); }
 .hx-recent-btn:hover { transform: translateX(3px); }
+@keyframes hxSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.tb-icon-btn.is-spinning svg {
+  animation: hxSpin 750ms linear infinite;
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }

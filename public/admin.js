@@ -167,6 +167,7 @@
   async function apiJson(url, opts = {}) {
     const { _retriedSession, ...fetchOpts } = opts;
     const res = await fetch(url, {
+      cache: 'no-store',
       ...fetchOpts,
       credentials: 'same-origin',
       headers: authHeaders(fetchOpts.headers || {})
@@ -186,24 +187,39 @@
   }
 
   /* ==================== DATA LOADING ==================== */
-  async function loadAllData() {
-    try {
-      await Promise.all([
-        loadAnalytics(state.analyticsDays),
-        loadInquiries(),
-        loadClients(),
-        loadProjects(),
-        loadSchedules(),
-        loadSettings(),
-        loadSecurity(),
-        loadSubscribers()
-      ]);
-      syncProfileChrome();
-      renderCurrentView();
-      renderNotifications();
-    } catch (err) {
-      toast(err.message || 'Could not refresh some dashboard data.');
-    }
+  let activeRefreshPromise = null;
+
+  async function loadAllData({ manual = false } = {}) {
+    if (activeRefreshPromise) return activeRefreshPromise;
+    const btn = $('#refreshAllBtn');
+    btn?.classList.add('is-spinning');
+    activeRefreshPromise = (async () => {
+      try {
+        const results = await Promise.allSettled([
+          loadAnalytics(state.analyticsDays),
+          loadInquiries(),
+          loadClients(),
+          loadProjects(),
+          loadSchedules(),
+          loadSettings(),
+          loadSecurity(),
+          loadSubscribers()
+        ]);
+        syncProfileChrome();
+        renderCurrentView();
+        renderNotifications();
+        const failed = results.filter((r) => r.status === 'rejected');
+        if (manual) {
+          toast(failed.length ? 'Refreshed with some warnings.' : 'Dashboard data refreshed.');
+        }
+      } catch (err) {
+        toast(err.message || 'Could not refresh some dashboard data.');
+      } finally {
+        btn?.classList.remove('is-spinning');
+        activeRefreshPromise = null;
+      }
+    })();
+    return activeRefreshPromise;
   }
 
   async function loadAnalytics(days = 30, from = state.analyticsFrom, to = state.analyticsTo) {
@@ -1862,7 +1878,12 @@
     $('#sbExpandBtn')?.addEventListener('click', () => $('#cmdSidebar').classList.toggle('is-expanded'));
     $('#mobileMenuBtn')?.addEventListener('click', () => $('#cmdSidebar').classList.toggle('is-mobile-open'));
     $('#topCalBtn')?.addEventListener('click', () => switchView('schedule'));
-    $('#refreshAllBtn')?.addEventListener('click', () => { toast('Refreshing Command Center…'); loadAllData(); });
+    $('#refreshAllBtn')?.addEventListener('click', () => { loadAllData({ manual: true }); });
+    document.addEventListener('visibilitychange', () => {
+      if (state.token && document.visibilityState === 'visible') {
+        loadAllData();
+      }
+    });
     $('#themeToggleBtn')?.addEventListener('click', toggleTheme);
 
     $('#notifBtn')?.addEventListener('click', () => {

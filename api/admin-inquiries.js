@@ -10,6 +10,7 @@ function isMissingColumnError(err) {
 }
 
 module.exports = async function handler(req, res) {
+  if (typeof res.setHeader === 'function') res.setHeader('Cache-Control', 'no-store');
   const auth = await authenticate(req);
   if (!auth) return res.status(401).json({ success: false, error: 'Administrator authentication required.' });
   try {

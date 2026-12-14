@@ -3,6 +3,7 @@ const { getClientIp, checkRateLimit } = require('../lib/security');
 const { authenticate } = require('./admin-auth');
 
 module.exports = async function adminAnalytics(req, res) {
+  if (typeof res.setHeader === 'function') res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'GET') return res.status(405).json({ success:false, error:'Method not allowed.' });
   const limit = checkRateLimit(`${getClientIp(req)}:admin-analytics`, 60, 60_000);
   if (!limit.allowed) return res.status(429).json({ success:false, error:'Too many requests.' });
