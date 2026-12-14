@@ -1,4 +1,5 @@
 const { authenticate } = require('./admin-auth');
+const { getDashboardResetAt } = require('../lib/dashboard-reset');
 
 const VALID_INQUIRY_STATUSES = ['new', 'viewed', 'contacted', 'in_discussion', 'qualified', 'converted', 'closed', 'archived', 'spam'];
 const EXTENDED_COLS = 'id, reference_id, full_name, email, company, phone, preferred_contact_method, project_type, project_title, current_website_url, description, budget, timeline, status, attachment_path, ai_summary, admin_notes, follow_up_at, is_read, is_test, converted_client_id, converted_project_id, created_at, updated_at';
@@ -18,9 +19,14 @@ module.exports = async function handler(req, res) {
       const search = typeof req.query?.search === 'string' ? req.query.search.trim().replace(/[%_,]/g, ' ').slice(0, 100) : '';
       const status = typeof req.query?.status === 'string' ? req.query.status : '';
       const includeTest = req.query?.includeTest === '1';
+      const isHistory = req.query?.history === '1';
+      const dashboardResetAt = await getDashboardResetAt(auth.admin);
       const buildQuery = (cols, filterTest) => {
         let q = auth.admin.from('project_inquiries').select(cols).order('created_at', { ascending: false }).limit(200);
         if (filterTest) q = q.not('is_test', 'is', true);
+        if (dashboardResetAt) {
+          q = isHistory ? q.lt('created_at', dashboardResetAt) : q.gte('created_at', dashboardResetAt);
+        }
         if (status && VALID_INQUIRY_STATUSES.includes(status)) q = q.eq('status', status);
         if (search) q = q.or(`full_name.ilike.%${search}%,email.ilike.%${search}%,reference_id.ilike.%${search}%,project_title.ilike.%${search}%`);
         return q;

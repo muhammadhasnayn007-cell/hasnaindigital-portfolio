@@ -28,6 +28,8 @@
     enqSearch: '',
     enqStatus: '',
     includeTest: false,
+    dashboardResetAt: null,
+    historyData: null,
     selectedInquiry: null,
     pollTimer: null,
     lastSessionSlideAt: 0,
@@ -232,7 +234,10 @@
       qs.set('to', state.analyticsTo);
     }
     const { res, data } = await apiJson(`/api/admin-analytics?${qs.toString()}`);
-    if (res.ok && data.success) state.analytics = data;
+    if (res.ok && data.success) {
+      state.analytics = data;
+      if (data.dashboardResetAt !== undefined) state.dashboardResetAt = data.dashboardResetAt;
+    }
   }
 
   async function loadInquiries() {
@@ -265,7 +270,10 @@
   async function loadSettings() {
     try {
       const { res, data } = await apiJson('/api/admin-settings');
-      if (res.ok && data.success) state.settings = data.settings || null;
+      if (res.ok && data.success) {
+        state.settings = data.settings || null;
+        state.dashboardResetAt = data.dashboardResetAt || null;
+      }
     } catch {}
   }
 
@@ -540,6 +548,7 @@
             <div>
               <h2>Website visitors</h2>
               <div class="hx-num">${Number(a.pageViews || 0).toLocaleString()}${growthLabel ? `<span class="hx-up">${escapeHtml(growthLabel)}</span>` : ''}</div>
+              ${state.dashboardResetAt ? `<button type="button" id="dashHistoryJump" class="hx-mut" style="background:none;border:0;padding:2px 0 0;cursor:pointer;">Fresh since ${escapeHtml(formatPkt(state.dashboardResetAt))} · View History ›</button>` : ''}
             </div>
             <div class="hx-range" id="analyticsFilters">
               ${[
@@ -698,6 +707,7 @@
     }
 
     $('#rpViewDetailBtn')?.addEventListener('click', () => switchView('schedule'));
+    $('#dashHistoryJump')?.addEventListener('click', () => switchView('history'));
     $('#rpInboxBtn')?.addEventListener('click', () => switchView('enquiries'));
     $('#rpViewAllBtn')?.addEventListener('click', () => { state.projectStatusFilter = ''; switchView('projects'); });
     $('#rpMsgAllBtn')?.addEventListener('click', () => switchView('enquiries'));
@@ -1404,6 +1414,114 @@
     });
   }
 
+  async function renderHistoryView() {
+    const root = $('#viewContainer');
+    if (!state.dashboardResetAt) {
+      root.innerHTML = `
+        <section class="card-glass view-panel">
+          <div class="toolbar-row">
+            <div>
+              <h2 style="margin:0;font-size:20px;">Pre-Reset History</h2>
+              <small style="color:var(--text-secondary)">No Start Fresh reset has been triggered yet. All records are currently shown on your main dashboard.</small>
+            </div>
+            <button type="button" id="histTriggerFreshBtn" class="btn-sm is-orange">Start Fresh</button>
+          </div>
+          <div class="empty-box">When you use <strong>Start Fresh</strong>, all previous enquiries, projects, clients, and analytics will be preserved here.</div>
+        </section>`;
+      $('#histTriggerFreshBtn')?.addEventListener('click', () => { const m = $('#startFreshModal'); if (m) m.hidden = false; });
+      return;
+    }
+
+    root.innerHTML = `<section class="card-glass view-panel"><h2 style="margin:0;font-size:20px;">Loading History…</h2></section>`;
+    try {
+      const [inqRes, projRes, cliRes, anaRes] = await Promise.all([
+        apiJson('/api/admin-inquiries?history=1&includeTest=1'),
+        apiJson('/api/admin-projects?history=1'),
+        apiJson('/api/admin-clients?history=1'),
+        apiJson(`/api/admin-analytics?days=${state.analyticsDays}&history=1`)
+      ]);
+      const histInq = inqRes.data?.inquiries || [];
+      const histProj = projRes.data?.projects || [];
+      const histClients = cliRes.data?.clients || [];
+      const histAna = anaRes.data || {};
+      const openInq = histInq.filter((i) => !['closed', 'archived', 'spam', 'converted'].includes(i.status)).length;
+      const activeProj = histProj.filter((p) => ['pending', 'in_progress', 'in_review', 'on_hold'].includes(p.status)).length;
+
+      root.innerHTML = `
+        <div class="view-panel">
+          <section class="card-glass">
+            <div class="toolbar-row">
+              <div>
+                <h2 style="margin:0;font-size:20px;">Pre-Reset History</h2>
+                <small style="color:var(--text-secondary)">Preserved records created before ${escapeHtml(formatPkt(state.dashboardResetAt))}</small>
+              </div>
+              <button type="button" id="histBackDashBtn" class="btn-sm">Back to Fresh Dashboard</button>
+            </div>
+          </section>
+          <div class="kpi-strip">
+            <div class="kpi-box"><small>Historical Page Views</small><strong>${Number(histAna.pageViews || 0).toLocaleString()}</strong></div>
+            <div class="kpi-box"><small>Pre-Reset Enquiries</small><strong>${histInq.length}</strong></div>
+            <div class="kpi-box"><small>Open Enquiries</small><strong style="color:var(--accent-amber)">${openInq}</strong></div>
+            <div class="kpi-box"><small>Pre-Reset Projects</small><strong>${histProj.length}</strong></div>
+            <div class="kpi-box"><small>Active Projects</small><strong style="color:var(--mint)">${activeProj}</strong></div>
+            <div class="kpi-box"><small>Pre-Reset Clients</small><strong>${histClients.length}</strong></div>
+          </div>
+          <section class="card-glass">
+            <h3 style="margin:0 0 12px;font-size:17px;">Pre-Reset Enquiries (${histInq.length})</h3>
+            <div class="data-table-wrap">
+              <table class="data-table">
+                <thead><tr><th>Client</th><th>Service &amp; Budget</th><th>Submitted (PKT)</th><th>Status</th><th>Action</th></tr></thead>
+                <tbody>
+                  ${
+                    histInq.length
+                      ? histInq.map((i) => `<tr>
+                          <td><strong>${escapeHtml(i.full_name)}</strong><br><small style="color:var(--text-secondary)">${escapeHtml(i.email)} · ${escapeHtml(i.reference_id || '')}</small></td>
+                          <td>${escapeHtml(i.project_type || 'General')}<br><small style="color:var(--mint)">${escapeHtml(i.budget || 'TBD')}</small></td>
+                          <td><small>${escapeHtml(formatPkt(i.created_at))}</small></td>
+                          <td>${statusBadge(i.status)}</td>
+                          <td><button type="button" class="btn-sm" data-hist-drawer="${escapeHtml(i.id)}">View</button></td>
+                        </tr>`).join('')
+                      : '<tr><td colspan="5"><div class="empty-box">No pre-reset enquiries recorded.</div></td></tr>'
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+          <section class="card-glass">
+            <h3 style="margin:0 0 12px;font-size:17px;">Pre-Reset Client Projects (${histProj.length})</h3>
+            <div class="data-table-wrap">
+              <table class="data-table">
+                <thead><tr><th>Project</th><th>Client</th><th>Budget</th><th>Status</th></tr></thead>
+                <tbody>
+                  ${
+                    histProj.length
+                      ? histProj.map((p) => `<tr>
+                          <td><strong>${escapeHtml(p.name)}</strong><br><small style="color:var(--text-secondary)">${escapeHtml(p.project_code || '')} · ${escapeHtml(p.service_category || '')}</small></td>
+                          <td>${escapeHtml(p.clients?.full_name || 'Unassigned')}</td>
+                          <td>${p.agreed_budget ? `$${Number(p.agreed_budget).toLocaleString()}` : 'TBD'}</td>
+                          <td>${statusBadge(p.status)}</td>
+                        </tr>`).join('')
+                      : '<tr><td colspan="4"><div class="empty-box">No pre-reset projects recorded.</div></td></tr>'
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>`;
+      $('#histBackDashBtn')?.addEventListener('click', () => switchView('dashboard'));
+      $$('[data-hist-drawer]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const item = histInq.find((x) => x.id === btn.dataset.histDrawer);
+          if (!item) return;
+          if (!state.inquiries.some((x) => x.id === item.id)) state.inquiries.push(item);
+          openInquiryDrawer(item.id);
+        });
+      });
+    } catch (err) {
+      root.innerHTML = `<section class="card-glass view-panel"><div class="empty-box">Could not load historical records: ${escapeHtml(err.message || 'Error')}</div></section>`;
+    }
+  }
+
   function animateVisibleNumbers() {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     $$('#viewContainer .hx-num, #viewContainer .kpi-box strong').forEach((el) => {
@@ -1438,6 +1556,7 @@
       newsletter: renderNewsletterView,
       schedule: renderScheduleView,
       security: renderSecurityView,
+      history: renderHistoryView,
       activity: renderActivityView,
       settings: renderSettingsView
     };
@@ -1879,6 +1998,45 @@
     $('#mobileMenuBtn')?.addEventListener('click', () => $('#cmdSidebar').classList.toggle('is-mobile-open'));
     $('#topCalBtn')?.addEventListener('click', () => switchView('schedule'));
     $('#refreshAllBtn')?.addEventListener('click', () => { loadAllData({ manual: true }); });
+    $('#startFreshBtn')?.addEventListener('click', () => {
+      const m = $('#startFreshModal');
+      if (m) m.hidden = false;
+    });
+    $('#cancelStartFreshBtn')?.addEventListener('click', () => {
+      const m = $('#startFreshModal');
+      if (m) m.hidden = true;
+    });
+    $('#startFreshModal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'startFreshModal') e.target.hidden = true;
+    });
+    $('#confirmStartFreshBtn')?.addEventListener('click', async () => {
+      const btn = $('#confirmStartFreshBtn');
+      if (!btn || btn.disabled) return;
+      btn.disabled = true;
+      btn.textContent = 'RESETTING…';
+      try {
+        const { res, data } = await apiJson('/api/admin-settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'start-fresh' })
+        });
+        if (!res.ok || !data.success) {
+          toast(data.error || 'Could not reset dashboard.');
+          return;
+        }
+        state.dashboardResetAt = data.resetAt;
+        const m = $('#startFreshModal');
+        if (m) m.hidden = true;
+        state.view = 'dashboard';
+        await loadAllData();
+        toast('Dashboard reset to zero. Previous records are preserved in History.');
+      } catch (err) {
+        toast(err.message || 'Could not reset dashboard.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Confirm Start Fresh';
+      }
+    });
     document.addEventListener('visibilitychange', () => {
       if (state.token && document.visibilityState === 'visible') {
         loadAllData();
@@ -1916,6 +2074,8 @@
       }
       if (e.key === 'Escape') {
         $('#inquiryDrawer').hidden = true;
+        const sf = $('#startFreshModal');
+        if (sf) sf.hidden = true;
         $('#notifDropdown').hidden = true;
         $('#profileDropdown').hidden = true;
         $('#cmdSidebar')?.classList.remove('is-mobile-open');

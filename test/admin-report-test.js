@@ -204,6 +204,27 @@ async function main() {
   assert.equal(availRes.statusCode, 200);
   assert.equal(availRes.body.availabilityStatus, 'available');
 
+  // Start Fresh reset & History verification
+  const { setDashboardResetAt, getDashboardResetAt } = require('../lib/dashboard-reset');
+  const resetStore = new Map();
+  const resetSupabaseMock = {
+    from: (table) => ({
+      upsert: async (row) => {
+        if (table === 'owner_settings') resetStore.set(row.id, row);
+        return { error: null };
+      },
+      select: () => ({
+        eq: (_col, val) => ({
+          maybeSingle: async () => ({ data: resetStore.get(val) || null, error: null })
+        })
+      })
+    })
+  };
+  assert.equal(await getDashboardResetAt(resetSupabaseMock), null);
+  const resetIso = await setDashboardResetAt(resetSupabaseMock, ownerEmail);
+  assert.ok(Date.parse(resetIso) > 0);
+  assert.equal(await getDashboardResetAt(resetSupabaseMock), resetIso);
+
   process.stdout.write('Admin report authorization, separation, caps, provider acceptance, and analytics conversion tests passed.\n');
 }
 

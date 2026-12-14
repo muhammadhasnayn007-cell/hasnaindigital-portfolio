@@ -1,8 +1,7 @@
 const { getSupabaseAdmin } = require('../lib/supabase-server');
 const { getClientIp, checkRateLimit } = require('../lib/security');
 const { authenticate } = require('./admin-auth');
-
-const DEFAULT_VISITORS_RESET_AT = '2026-12-14T10:18:44.000Z';
+const { DEFAULT_VISITORS_RESET_AT, getDashboardResetAt } = require('../lib/dashboard-reset');
 
 function summarizeAnalyticsEvents(eventsList, sinceMs, untilMs) {
   const spanDays = Math.max(1, Math.round((untilMs - sinceMs) / 86400000));
@@ -119,19 +118,36 @@ module.exports = async function adminAnalytics(req, res) {
     if (error) throw error;
     const rawEvents = data || [];
     // Exclude internal rate-limit marker rows (rl_*) from visitor/page-view analytics
-    const events = rawEvents.filter((e) => !String(e.event_name || '').startsWith('rl_'));
-    const fullSummary = summarizeAnalyticsEvents(events, sinceMs, untilMs);
+    const allEvents = rawEvents.filter((e) => !String(e.event_name || '').startsWith('rl_'));
+    const isHistory = req.query?.history === '1';
+    const dashboardResetAt = await getDashboardResetAt(auth.admin);
+    const dashboardResetMs = dashboardResetAt ? Date.parse(dashboardResetAt) : NaN;
+    const hasDashboardReset = Number.isFinite(dashboardResetMs);
 
-    const resetAtIso = String(process.env.ANALYTICS_VISITORS_RESET_AT || DEFAULT_VISITORS_RESET_AT).trim();
-    const resetMs = Date.parse(resetAtIso);
-    const validResetMs = Number.isFinite(resetMs) ? resetMs : Date.parse(DEFAULT_VISITORS_RESET_AT);
-    const cardEvents = events.filter((ev) => {
-      const ts = ev.created_at ? Date.parse(ev.created_at) : NaN;
-      return Number.isFinite(ts) && ts > validResetMs;
-    });
+    const events = hasDashboardReset
+      ? allEvents.filter((ev) => {
+          const ts = ev.created_at ? Date.parse(ev.created_at) : NaN;
+          if (!Number.isFinite(ts)) return false;
+          return isHistory ? ts < dashboardResetMs : ts >= dashboardResetMs;
+        })
+      : allEvents;
+
+    const effectiveSinceMs = hasDashboardReset && !isHistory ? Math.max(sinceMs, dashboardResetMs) : sinceMs;
+    const fullSummary = summarizeAnalyticsEvents(events, effectiveSinceMs, untilMs);
+
+    const envResetIso = String(process.env.ANALYTICS_VISITORS_RESET_AT || DEFAULT_VISITORS_RESET_AT).trim();
+    const envResetMs = Date.parse(envResetIso);
+    const fallbackResetMs = Number.isFinite(envResetMs) ? envResetMs : Date.parse(DEFAULT_VISITORS_RESET_AT);
+    const activeCardResetMs = hasDashboardReset ? Math.max(fallbackResetMs, dashboardResetMs) : fallbackResetMs;
+    const cardEvents = isHistory
+      ? events
+      : events.filter((ev) => {
+          const ts = ev.created_at ? Date.parse(ev.created_at) : NaN;
+          return Number.isFinite(ts) && ts >= activeCardResetMs;
+        });
     const visitorsCard = {
-      resetAt: new Date(validResetMs).toISOString(),
-      ...summarizeAnalyticsEvents(cardEvents, Math.max(sinceMs, validResetMs), untilMs)
+      resetAt: new Date(activeCardResetMs).toISOString(),
+      ...summarizeAnalyticsEvents(cardEvents, isHistory ? sinceMs : Math.max(sinceMs, activeCardResetMs), untilMs)
     };
 
     const pathCounts = new Map();
@@ -169,6 +185,7 @@ module.exports = async function adminAnalytics(req, res) {
     return res.json({
       success: true,
       periodDays,
+      dashboardResetAt,
       ...fullSummary,
       visitorsCard,
       topPaths,

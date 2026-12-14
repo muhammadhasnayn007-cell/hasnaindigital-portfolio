@@ -9,7 +9,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/hxn-admin-favicon-32.png?v=20261213n">
   <link rel="apple-touch-icon" sizes="180x180" href="/hxn-admin-apple-touch.png?v=20261213n">
   <link rel="manifest" href="/site.webmanifest?v=20261213b">
-  <link rel="stylesheet" href="/admin.css?v=20261213s">
+  <link rel="stylesheet" href="/admin.css?v=20261213t">
 </head>
 <body>
   <div class="ambient-backdrop" aria-hidden="true"></div>
@@ -151,6 +151,10 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>
           <span class="sb-label">Security Center</span>
         </button>
+        <button type="button" class="sb-item" data-view="history" data-tooltip="History (Pre-Reset)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+          <span class="sb-label">History</span>
+        </button>
       </nav>
 
       <div class="sb-bottom">
@@ -182,6 +186,7 @@
         </div>
 
         <div class="tb-right">
+          <button type="button" id="startFreshBtn" class="btn-sm" title="Start Fresh — Reset dashboard view to zero">Start Fresh</button>
           <button type="button" id="topCalBtn" class="tb-icon-btn" title="Calendar & Schedule" aria-label="Calendar and Schedule">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
           </button>
@@ -209,6 +214,7 @@
           </div>
 
           <div id="profileDropdown" class="tb-dropdown" style="width:220px;" hidden>
+            <button type="button" class="tb-dd-btn" data-jump="history">History (Pre-Reset)</button>
             <button type="button" class="tb-dd-btn" data-jump="security">Security Center</button>
             <button type="button" class="tb-dd-btn" data-jump="settings">Settings</button>
             <a class="tb-dd-btn" style="display:block;text-decoration:none;" href="/" target="_blank" rel="noopener noreferrer">Visit Portfolio</a>
@@ -226,8 +232,25 @@
     <div id="drawerBody" class="drawer-panel" role="dialog" aria-modal="true" aria-label="Enquiry Details"></div>
   </div>
 
+  <!-- Start Fresh Confirmation Modal -->
+  <div id="startFreshModal" class="drawer-backdrop" hidden style="justify-content:center;align-items:center;padding:20px;">
+    <div class="card-glass" role="dialog" aria-modal="true" aria-labelledby="startFreshTitle" style="max-width:460px;width:100%;">
+      <h2 id="startFreshTitle" style="margin:0 0 10px;font-size:20px;">Start Fresh — Reset Dashboard View?</h2>
+      <p style="margin:0 0 10px;font-size:13.5px;color:var(--text-secondary);line-height:1.55;">
+        Your main dashboard will start at <strong>zero</strong> from this moment onward across Website Visitors, Analytics, Project Enquiries, Client Projects, Schedules, and Notification Badges.
+      </p>
+      <p style="margin:0 0 18px;font-size:13.5px;color:var(--mint);line-height:1.55;">
+        All previous records—including open enquiries, active projects, and their existing statuses—will be preserved safely and remain accessible anytime in <strong>History</strong>.
+      </p>
+      <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;">
+        <button type="button" id="cancelStartFreshBtn" class="btn-sm">Cancel</button>
+        <button type="button" id="confirmStartFreshBtn" class="btn-sm is-orange">Confirm Start Fresh</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toastRack" class="toast-rack" aria-live="polite"></div>
 
-  <script defer src="/admin.js?v=20261213z"></script>
+  <script defer src="/admin.js?v=20261214a"></script>
 </body>
 </html>
