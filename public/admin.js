@@ -1379,6 +1379,26 @@
     });
   }
 
+  function animateVisibleNumbers() {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    $$('#viewContainer .hx-num, #viewContainer .kpi-box strong').forEach((el) => {
+      if (el.children.length > 0) return;
+      const raw = el.textContent.trim();
+      if (!/^\d[\d,]*$/.test(raw)) return;
+      const target = Number(raw.replace(/,/g, ''));
+      if (!Number.isFinite(target) || target <= 0) return;
+      const start = performance.now();
+      const duration = 420;
+      const step = (now) => {
+        const t = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - t, 3);
+        el.textContent = Math.round(target * eased).toLocaleString();
+        if (t < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+  }
+
   function renderCurrentView() {
     $$('.sb-item[data-view]').forEach((b) => b.classList.toggle('is-active', b.dataset.view === state.view));
     const map = {
@@ -1397,6 +1417,7 @@
       settings: renderSettingsView
     };
     (map[state.view] || renderDashboardView)();
+    animateVisibleNumbers();
   }
 
   function switchView(viewName) {
