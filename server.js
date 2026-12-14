@@ -250,6 +250,7 @@ app.post('/api/analytics', analyticsHandler);
 app.post('/api/admin-auth', adminAuthHandler);
 app.get('/api/admin-inquiries', adminInquiriesHandler);
 app.patch('/api/admin-inquiries', adminInquiriesHandler);
+app.delete('/api/admin-inquiries', adminInquiriesHandler);
 app.get('/api/admin-analytics', adminAnalyticsHandler);
 app.post('/api/admin-process-inquiry', adminProcessHandler);
 app.get('/api/admin-attachment', adminAttachmentHandler);
