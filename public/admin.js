@@ -27,6 +27,7 @@
     enqPageSize: 10,
     enqSearch: '',
     enqStatus: '',
+    includeTest: false,
     selectedInquiry: null,
     pollTimer: null,
     lastSessionSlideAt: 0,
@@ -219,7 +220,8 @@
   }
 
   async function loadInquiries() {
-    const { res, data } = await apiJson('/api/admin-inquiries');
+    const qs = state.includeTest ? '?includeTest=1' : '';
+    const { res, data } = await apiJson(`/api/admin-inquiries${qs}`);
     if (res.ok && data.success) state.inquiries = data.inquiries || [];
   }
 
@@ -713,6 +715,7 @@
               <option value="">All Statuses</option>
               ${['new', 'viewed', 'contacted', 'in_discussion', 'qualified', 'converted', 'closed', 'archived', 'spam'].map((s) => `<option value="${s}" ${state.enqStatus === s ? 'selected' : ''}>${s}</option>`).join('')}
             </select>
+            <button type="button" id="enqIncludeTestBtn" class="btn-sm ${state.includeTest ? 'is-orange' : ''}">${state.includeTest ? 'Showing Test Data' : 'Include Test Data'}</button>
           </div>
         </div>
         <div class="data-table-wrap">
@@ -760,6 +763,12 @@
     $('#enqStatusFilter')?.addEventListener('change', (e) => {
       state.enqStatus = e.target.value;
       state.enqPage = 1;
+      renderEnquiriesView();
+    });
+    $('#enqIncludeTestBtn')?.addEventListener('click', async () => {
+      state.includeTest = !state.includeTest;
+      state.enqPage = 1;
+      await loadInquiries();
       renderEnquiriesView();
     });
     $('#enqPrev')?.addEventListener('click', () => { state.enqPage -= 1; renderEnquiriesView(); });

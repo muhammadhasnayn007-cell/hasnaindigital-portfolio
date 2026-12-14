@@ -19,7 +19,7 @@ module.exports = async function handler(req, res) {
       const includeTest = req.query?.includeTest === '1';
       const buildQuery = (cols, filterTest) => {
         let q = auth.admin.from('project_inquiries').select(cols).order('created_at', { ascending: false }).limit(200);
-        if (filterTest) q = q.eq('is_test', false);
+        if (filterTest) q = q.not('is_test', 'is', true);
         if (status && VALID_INQUIRY_STATUSES.includes(status)) q = q.eq('status', status);
         if (search) q = q.or(`full_name.ilike.%${search}%,email.ilike.%${search}%,reference_id.ilike.%${search}%,project_title.ilike.%${search}%`);
         return q;
@@ -33,15 +33,24 @@ module.exports = async function handler(req, res) {
       const inquiryIds = inquiries.map(inquiry => inquiry.id);
       let deliveriesByInquiry = new Map();
       if (inquiryIds.length) {
-        const { data: deliveries, error: deliveryError } = await auth.admin
+        let { data: deliveries, error: deliveryError } = await auth.admin
           .from('notification_deliveries')
-          .select('id, inquiry_id, delivery_type, recipient_email, status, attempt_count, provider_id, last_error, delivered_at, updated_at')
+          .select('id, inquiry_id, delivery_type, status, attempt_count, provider_id, last_error, delivered_at, updated_at')
           .in('inquiry_id', inquiryIds);
-        if (deliveryError) throw deliveryError;
-        for (const delivery of deliveries || []) {
-          const list = deliveriesByInquiry.get(delivery.inquiry_id) || [];
-          list.push(delivery);
-          deliveriesByInquiry.set(delivery.inquiry_id, list);
+        if (deliveryError && isMissingColumnError(deliveryError)) {
+          ({ data: deliveries, error: deliveryError } = await auth.admin
+            .from('notification_deliveries')
+            .select('inquiry_id, delivery_type, status, delivered_at, updated_at')
+            .in('inquiry_id', inquiryIds));
+        }
+        if (deliveryError) {
+          console.warn('[v0] Notification deliveries lookup skipped:', deliveryError.message);
+        } else {
+          for (const delivery of deliveries || []) {
+            const list = deliveriesByInquiry.get(delivery.inquiry_id) || [];
+            list.push(delivery);
+            deliveriesByInquiry.set(delivery.inquiry_id, list);
+          }
         }
       }
       return res.status(200).json({
