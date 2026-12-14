@@ -41,19 +41,16 @@
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && document.querySelector('.privacy-consent-popup')) {
       closeConsent();
-      document.querySelector('.privacy-settings')?.focus();
+      document.querySelector('[data-privacy-settings], .privacy-settings')?.focus();
     }
   });
 
   const addPrivacySettings = () => {
-    if (document.querySelector('.privacy-settings')) return;
-    const button = document.createElement('button');
-    button.className = 'privacy-settings';
-    button.type = 'button';
-    button.textContent = 'Privacy settings';
-    button.setAttribute('aria-label', 'Open privacy settings');
-    button.addEventListener('click', renderConsent);
-    document.body.appendChild(button);
+    document.querySelectorAll('[data-privacy-settings]').forEach((trigger) => {
+      if (trigger.dataset.privacyBound === '1') return;
+      trigger.dataset.privacyBound = '1';
+      trigger.addEventListener('click', renderConsent);
+    });
   };
 
   const init = () => {

@@ -51,10 +51,11 @@ const serverJs = fs.readFileSync('server.js', 'utf8');
 assert(serverJs.includes("filePath.endsWith('.html')") && serverJs.includes('max-age=0, must-revalidate'), 'HTML static responses must revalidate on CDN');
 console.log('✓ [PASS] Regression: Service dropdown alignment & accessibility');
 
-// 6. Mobile privacy button & duplicate analytics guard
-assert(styleCss.includes('.privacy-settings{left:14px;right:auto;bottom:14px}'), 'Mobile privacy-settings must stay left-aligned away from chatLauncher');
+// 6. Hidden floating privacy button, footer privacy link & duplicate analytics guard
+assert(styleCss.includes('.privacy-settings{display:none!important}'), 'Floating privacy-settings button must be hidden');
+assert(publicPages.every((page) => fs.readFileSync(page, 'utf8').includes('data-privacy-settings')), 'All 6 pages must expose footer privacy settings link');
 assert(analyticsJs.includes('__hxsnAnalyticsInitialized'), 'analytics-client.js must prevent duplicate initialization');
-console.log('✓ [PASS] Regression: Mobile privacy-settings position & duplicate init guard');
+console.log('✓ [PASS] Regression: Hidden floating privacy-settings, footer link & duplicate init guard');
 
 // 7. Serverless lead-alert timeout & mailer timeoutMs propagation
 assert(aiJs.includes('timeoutMs: 3500') && mailerJs.includes('timeoutMs = 10000'), 'Lead alert must pass timeoutMs into sendEmail AbortSignal');
