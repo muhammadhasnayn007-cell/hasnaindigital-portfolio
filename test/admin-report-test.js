@@ -158,35 +158,40 @@ async function main() {
 
   resetFixtures();
   rowsByTable = { analytics_events: [
-    { event_name: 'contact_start' },
-    { event_name: 'contact_start' },
-    { event_name: 'contact_start' },
-    { event_name: 'contact_start' },
-    { event_name: 'contact_start' },
-    { event_name: 'contact_success' },
-    { event_name: 'contact_success' }
+    { event_name: 'contact_start', created_at: '2026-12-14T11:00:00.000Z' },
+    { event_name: 'contact_start', created_at: '2026-12-14T11:01:00.000Z' },
+    { event_name: 'contact_start', created_at: '2026-12-14T11:02:00.000Z' },
+    { event_name: 'contact_start', created_at: '2026-12-14T11:03:00.000Z' },
+    { event_name: 'contact_start', created_at: '2026-12-14T11:04:00.000Z' },
+    { event_name: 'contact_success', created_at: '2026-12-14T11:05:00.000Z' },
+    { event_name: 'contact_success', created_at: '2026-12-14T11:06:00.000Z' }
   ] };
   res = createResponse();
   await analyticsHandler({ method: 'GET', query: {}, headers: {} }, res);
   assert.equal(res.statusCode, 200);
   assert.equal(res.body.conversionRate, 40);
 
-  // Website visitors card cutoff test (only counts events after resetAt; full analytics keeps historical data)
+  // Dashboard reset cutoff test (default shows only post-reset; history=1 shows pre-reset)
   rowsByTable = {
     analytics_events: [
       { event_name: 'page_view', session_id: 'old-1', created_at: '2026-12-14T08:00:00.000Z' },
       { event_name: 'page_view', session_id: 'old-2', created_at: '2026-12-14T09:00:00.000Z' },
-      { event_name: 'page_view', session_id: 'new-1', created_at: '2026-12-14T10:25:00.000Z' }
+      { event_name: 'page_view', session_id: 'new-1', created_at: '2026-12-14T10:45:00.000Z' }
     ]
   };
   res = createResponse();
   await analyticsHandler({ method: 'GET', query: { days: '30' }, headers: {} }, res);
   assert.equal(res.statusCode, 200);
-  assert.equal(res.body.pageViews, 3);
+  assert.equal(res.body.pageViews, 1);
   assert.equal(res.body.visitorsCard.pageViews, 1);
   assert.equal(res.body.visitorsCard.uniqueVisitors, 1);
   assert.equal(res.body.visitorsCard.growthPct, null);
   assert.equal(res.body.visitorsCard.series.length, 1);
+
+  const histRes = createResponse();
+  await analyticsHandler({ method: 'GET', query: { days: '30', history: '1' }, headers: {} }, histRes);
+  assert.equal(histRes.statusCode, 200);
+  assert.equal(histRes.body.pageViews, 2);
 
   const crm = require('../lib/api/admin-crm');
   const clientsRes = createResponse();
@@ -205,7 +210,7 @@ async function main() {
   assert.equal(availRes.body.availabilityStatus, 'available');
 
   // Start Fresh reset & History verification
-  const { setDashboardResetAt, getDashboardResetAt } = require('../lib/dashboard-reset');
+  const { setDashboardResetAt, getDashboardResetAt, DEFAULT_DASHBOARD_RESET_AT } = require('../lib/dashboard-reset');
   const resetStore = new Map();
   const resetSupabaseMock = {
     from: (table) => ({
@@ -220,9 +225,9 @@ async function main() {
       })
     })
   };
-  assert.equal(await getDashboardResetAt(resetSupabaseMock), null);
+  assert.equal(await getDashboardResetAt(resetSupabaseMock), DEFAULT_DASHBOARD_RESET_AT);
   const resetIso = await setDashboardResetAt(resetSupabaseMock, ownerEmail);
-  assert.ok(Date.parse(resetIso) > 0);
+  assert.ok(Date.parse(resetIso) >= Date.parse(DEFAULT_DASHBOARD_RESET_AT));
   assert.equal(await getDashboardResetAt(resetSupabaseMock), resetIso);
 
   process.stdout.write('Admin report authorization, separation, caps, provider acceptance, and analytics conversion tests passed.\n');
