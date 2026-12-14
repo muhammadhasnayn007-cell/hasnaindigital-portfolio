@@ -171,6 +171,23 @@ async function main() {
   assert.equal(res.statusCode, 200);
   assert.equal(res.body.conversionRate, 40);
 
+  // Website visitors card cutoff test (only counts events after resetAt; full analytics keeps historical data)
+  rowsByTable = {
+    analytics_events: [
+      { event_name: 'page_view', session_id: 'old-1', created_at: '2026-12-14T08:00:00.000Z' },
+      { event_name: 'page_view', session_id: 'old-2', created_at: '2026-12-14T09:00:00.000Z' },
+      { event_name: 'page_view', session_id: 'new-1', created_at: '2026-12-14T10:25:00.000Z' }
+    ]
+  };
+  res = createResponse();
+  await analyticsHandler({ method: 'GET', query: { days: '30' }, headers: {} }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.pageViews, 3);
+  assert.equal(res.body.visitorsCard.pageViews, 1);
+  assert.equal(res.body.visitorsCard.uniqueVisitors, 1);
+  assert.equal(res.body.visitorsCard.growthPct, null);
+  assert.equal(res.body.visitorsCard.series.length, 1);
+
   const crm = require('../lib/api/admin-crm');
   const clientsRes = createResponse();
   await crm.handleClients({ method: 'GET', headers: {}, query: {}, body: {} }, clientsRes);

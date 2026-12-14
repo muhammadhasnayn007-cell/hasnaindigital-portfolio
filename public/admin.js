@@ -501,7 +501,7 @@
   }
 
   function renderDashboardView() {
-    const a = state.analytics || { pageViews: 0, totalEvents: 0, conversionRate: 0, growthPct: 0, series: [], contactStarts: 0 };
+    const a = (state.analytics && state.analytics.visitorsCard) || state.analytics || { pageViews: 0, totalEvents: 0, conversionRate: 0, growthPct: null, series: [], contactStarts: 0, uniqueVisitors: 0, engagementRate: 0 };
     const totalInq = state.inquiries.length;
     const completedCount = state.projects.filter((p) => p.status === 'completed').length;
     const inReviewCount = state.projects.filter((p) => p.status === 'in_review').length;

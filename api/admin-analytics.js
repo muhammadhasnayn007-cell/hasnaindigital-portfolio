@@ -2,6 +2,85 @@ const { getSupabaseAdmin } = require('../lib/supabase-server');
 const { getClientIp, checkRateLimit } = require('../lib/security');
 const { authenticate } = require('./admin-auth');
 
+const DEFAULT_VISITORS_RESET_AT = '2026-12-14T10:18:44.000Z';
+
+function summarizeAnalyticsEvents(eventsList, sinceMs, untilMs) {
+  const spanDays = Math.max(1, Math.round((untilMs - sinceMs) / 86400000));
+  const useMonthly = spanDays > 90;
+  const byEvent = {};
+  const bucketMap = new Map();
+  const sessionEventCounts = new Map();
+  const bucketSessions = new Map();
+  const bucketSessionEventCounts = new Map();
+  const midMs = sinceMs + (untilMs - sinceMs) / 2;
+  let firstHalf = 0;
+  let secondHalf = 0;
+
+  for (const ev of eventsList) {
+    byEvent[ev.event_name] = (byEvent[ev.event_name] || 0) + 1;
+    if (ev.session_id) {
+      sessionEventCounts.set(ev.session_id, (sessionEventCounts.get(ev.session_id) || 0) + 1);
+    }
+    const parsedDate = ev.created_at ? new Date(ev.created_at) : null;
+    const hasValidDate = parsedDate && !Number.isNaN(parsedDate.getTime());
+    if (!hasValidDate) continue;
+    const ts = parsedDate.getTime();
+    if (ts < midMs) firstHalf += 1;
+    else secondHalf += 1;
+    const key = useMonthly
+      ? `${parsedDate.getUTCFullYear()}-${String(parsedDate.getUTCMonth() + 1).padStart(2, '0')}`
+      : parsedDate.toISOString().slice(0, 10);
+    const cur = bucketMap.get(key) || { key, views: 0, events: 0, conversions: 0, uniqueVisitors: 0, engaged: 0 };
+    cur.events += 1;
+    if (ev.event_name === 'page_view') cur.views += 1;
+    if (ev.event_name === 'contact_success') cur.conversions += 1;
+    bucketMap.set(key, cur);
+    if (ev.session_id) {
+      if (!bucketSessions.has(key)) bucketSessions.set(key, new Set());
+      bucketSessions.get(key).add(ev.session_id);
+      if (!bucketSessionEventCounts.has(key)) bucketSessionEventCounts.set(key, new Map());
+      const bMap = bucketSessionEventCounts.get(key);
+      bMap.set(ev.session_id, (bMap.get(ev.session_id) || 0) + 1);
+    }
+  }
+
+  for (const [key, cur] of bucketMap.entries()) {
+    const sSet = bucketSessions.get(key);
+    cur.uniqueVisitors = sSet ? sSet.size : 0;
+    const bMap = bucketSessionEventCounts.get(key);
+    cur.engaged = bMap ? [...bMap.values()].filter((c) => c >= 2).length : 0;
+  }
+
+  const series = [...bucketMap.values()].sort((a, b) => a.key.localeCompare(b.key));
+  const contactStarts = byEvent.contact_start || 0;
+  const contactSuccesses = byEvent.contact_success || 0;
+  const pageViews = byEvent.page_view || 0;
+  const uniqueVisitors = sessionEventCounts.size;
+  const engagedSessions = [...sessionEventCounts.values()].filter((c) => c >= 2).length;
+  const engagementRate = uniqueVisitors ? Number(((engagedSessions / uniqueVisitors) * 100).toFixed(1)) : 0;
+  const avgEventsPerSession = uniqueVisitors ? Number((eventsList.length / uniqueVisitors).toFixed(1)) : 0;
+  const growthPct = firstHalf >= 2 && secondHalf >= 1 && series.length >= 2
+    ? Number((((secondHalf - firstHalf) / firstHalf) * 100).toFixed(1))
+    : null;
+
+  return {
+    totalEvents: eventsList.length,
+    byEvent,
+    pageViews,
+    uniqueVisitors,
+    engagedSessions,
+    engagementRate,
+    avgEventsPerSession,
+    assistantInteractions: byEvent.assistant_interaction || 0,
+    serviceEngagements: byEvent.service_engagement || 0,
+    contactStarts,
+    contactSuccesses,
+    conversionRate: contactStarts ? Number((contactSuccesses / contactStarts * 100).toFixed(1)) : 0,
+    growthPct,
+    series
+  };
+}
+
 module.exports = async function adminAnalytics(req, res) {
   if (typeof res.setHeader === 'function') res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'GET') return res.status(405).json({ success:false, error:'Method not allowed.' });
@@ -41,67 +120,19 @@ module.exports = async function adminAnalytics(req, res) {
     const rawEvents = data || [];
     // Exclude internal rate-limit marker rows (rl_*) from visitor/page-view analytics
     const events = rawEvents.filter((e) => !String(e.event_name || '').startsWith('rl_'));
-    const byEvent = Object.fromEntries(
-      [...new Set(events.map((e) => e.event_name))].map((name) => [
-        name,
-        events.filter((e) => e.event_name === name).length
-      ])
-    );
-    const contactStarts = byEvent.contact_start || 0;
-    const contactSuccesses = byEvent.contact_success || 0;
-    const pageViews = byEvent.page_view || 0;
+    const fullSummary = summarizeAnalyticsEvents(events, sinceMs, untilMs);
 
-    // Build real time-series buckets & session-level measurements
-    const spanDays = Math.max(1, Math.round((untilMs - sinceMs) / 86400000));
-    const useMonthly = spanDays > 90;
-    const bucketMap = new Map();
-    const sessionEventCounts = new Map();
-    const bucketSessions = new Map();
-    const bucketSessionEventCounts = new Map();
-    const midMs = sinceMs + (untilMs - sinceMs) / 2;
-    let firstHalf = 0;
-    let secondHalf = 0;
-    for (const ev of events) {
-      if (ev.session_id) {
-        sessionEventCounts.set(ev.session_id, (sessionEventCounts.get(ev.session_id) || 0) + 1);
-      }
-      const parsedDate = ev.created_at ? new Date(ev.created_at) : null;
-      const hasValidDate = parsedDate && !Number.isNaN(parsedDate.getTime());
-      if (!hasValidDate) continue;
-      const ts = parsedDate.getTime();
-      if (ts < midMs) firstHalf += 1;
-      else secondHalf += 1;
-      const key = useMonthly
-        ? `${parsedDate.getUTCFullYear()}-${String(parsedDate.getUTCMonth() + 1).padStart(2, '0')}`
-        : parsedDate.toISOString().slice(0, 10);
-      const cur = bucketMap.get(key) || { key, views: 0, events: 0, conversions: 0, uniqueVisitors: 0, engaged: 0 };
-      cur.events += 1;
-      if (ev.event_name === 'page_view') cur.views += 1;
-      if (ev.event_name === 'contact_success') cur.conversions += 1;
-      bucketMap.set(key, cur);
-      if (ev.session_id) {
-        if (!bucketSessions.has(key)) bucketSessions.set(key, new Set());
-        bucketSessions.get(key).add(ev.session_id);
-        if (!bucketSessionEventCounts.has(key)) bucketSessionEventCounts.set(key, new Map());
-        const bMap = bucketSessionEventCounts.get(key);
-        bMap.set(ev.session_id, (bMap.get(ev.session_id) || 0) + 1);
-      }
-    }
-    for (const [key, cur] of bucketMap.entries()) {
-      const sSet = bucketSessions.get(key);
-      cur.uniqueVisitors = sSet ? sSet.size : 0;
-      const bMap = bucketSessionEventCounts.get(key);
-      cur.engaged = bMap ? [...bMap.values()].filter((c) => c >= 2).length : 0;
-    }
-    const series = [...bucketMap.values()].sort((a, b) => a.key.localeCompare(b.key));
-    const growthPct = firstHalf > 0 ? Number((((secondHalf - firstHalf) / firstHalf) * 100).toFixed(1)) : null;
-
-    const uniqueVisitors = sessionEventCounts.size;
-    const engagedSessions = [...sessionEventCounts.values()].filter((c) => c >= 2).length;
-    const engagementRate = uniqueVisitors ? Number(((engagedSessions / uniqueVisitors) * 100).toFixed(1)) : 0;
-    const avgEventsPerSession = uniqueVisitors ? Number((events.length / uniqueVisitors).toFixed(1)) : 0;
-    const assistantInteractions = byEvent.assistant_interaction || 0;
-    const serviceEngagements = byEvent.service_engagement || 0;
+    const resetAtIso = String(process.env.ANALYTICS_VISITORS_RESET_AT || DEFAULT_VISITORS_RESET_AT).trim();
+    const resetMs = Date.parse(resetAtIso);
+    const validResetMs = Number.isFinite(resetMs) ? resetMs : Date.parse(DEFAULT_VISITORS_RESET_AT);
+    const cardEvents = events.filter((ev) => {
+      const ts = ev.created_at ? Date.parse(ev.created_at) : NaN;
+      return Number.isFinite(ts) && ts > validResetMs;
+    });
+    const visitorsCard = {
+      resetAt: new Date(validResetMs).toISOString(),
+      ...summarizeAnalyticsEvents(cardEvents, Math.max(sinceMs, validResetMs), untilMs)
+    };
 
     const pathCounts = new Map();
     const deviceCounts = new Map();
@@ -138,20 +169,8 @@ module.exports = async function adminAnalytics(req, res) {
     return res.json({
       success: true,
       periodDays,
-      totalEvents: events.length,
-      byEvent,
-      pageViews,
-      uniqueVisitors,
-      engagedSessions,
-      engagementRate,
-      avgEventsPerSession,
-      assistantInteractions,
-      serviceEngagements,
-      contactStarts,
-      contactSuccesses,
-      conversionRate: contactStarts ? Number((contactSuccesses / contactStarts * 100).toFixed(1)) : 0,
-      growthPct,
-      series,
+      ...fullSummary,
+      visitorsCard,
       topPaths,
       topReferrers,
       topServices,
