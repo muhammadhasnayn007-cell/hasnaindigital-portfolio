@@ -901,3 +901,339 @@ a { color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
+
+/* =====================================================================
+   ENTERPRISE SAAS UPGRADE — GLOBAL 100dvh LAYOUT, GLASS, 3D & MOTION
+   Applies globally across all 13 existing dashboard views & modals
+   ===================================================================== */
+:root {
+  --glass-bg: rgba(14, 19, 32, 0.72);
+  --glass-bg-strong: rgba(11, 15, 26, 0.84);
+  --glass-bg-sidebar: rgba(11, 16, 28, 0.76);
+  --glass-border: rgba(148, 163, 184, 0.14);
+  --glass-border-accent: rgba(96, 165, 250, 0.34);
+  --glass-highlight: rgba(255, 255, 255, 0.08);
+  --glass-shadow: 0 18px 42px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --glass-shadow-hover: 0 24px 52px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(96, 165, 250, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --glass-blur: blur(20px) saturate(155%);
+  --scrollbar-thumb: rgba(148, 163, 184, 0.26);
+  --scrollbar-thumb-hover: rgba(96, 165, 250, 0.48);
+  --ease-saas: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme="light"] {
+  --glass-bg: rgba(255, 255, 255, 0.78);
+  --glass-bg-strong: rgba(255, 255, 255, 0.90);
+  --glass-bg-sidebar: rgba(248, 250, 252, 0.82);
+  --glass-border: rgba(15, 23, 42, 0.09);
+  --glass-border-accent: rgba(37, 99, 235, 0.30);
+  --glass-highlight: rgba(255, 255, 255, 0.85);
+  --glass-shadow: 0 12px 30px rgba(15, 23, 42, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --glass-shadow-hover: 0 18px 38px rgba(37, 99, 235, 0.11), 0 0 0 1px rgba(37, 99, 235, 0.22), inset 0 1px 0 #FFFFFF;
+  --scrollbar-thumb: rgba(100, 116, 139, 0.32);
+  --scrollbar-thumb-hover: rgba(37, 99, 235, 0.52);
+}
+
+/* --- 1. Global 100dvh Shell & Independent Content Scrolling --- */
+body:has(#cmdShell:not([hidden])) {
+  overflow: hidden;
+  height: 100vh;
+  height: 100dvh;
+}
+.cmd-shell:not([hidden]) {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  padding: 12px 14px;
+  gap: 14px;
+  align-items: stretch;
+}
+.cmd-sidebar {
+  position: relative;
+  top: 0;
+  height: calc(100dvh - 24px);
+  max-height: calc(100dvh - 24px);
+  flex-shrink: 0;
+  background: var(--glass-bg-sidebar);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  transition: width 260ms var(--ease-saas), padding 260ms var(--ease-saas), border-color 200ms ease, box-shadow 200ms ease;
+  will-change: width;
+}
+.cmd-workspace {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow: hidden;
+}
+.cmd-topbar {
+  flex-shrink: 0;
+  position: relative;
+  z-index: 25;
+  padding: 10px 14px;
+  border-radius: 18px;
+  background: var(--glass-bg-strong);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+#viewContainer {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 2px 6px 24px 2px;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+/* Consistent SaaS Scrollbar Styling */
+#viewContainer::-webkit-scrollbar,
+.sb-nav::-webkit-scrollbar,
+.drawer-panel::-webkit-scrollbar,
+.table-wrap::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+#viewContainer::-webkit-scrollbar-track,
+.sb-nav::-webkit-scrollbar-track,
+.drawer-panel::-webkit-scrollbar-track,
+.table-wrap::-webkit-scrollbar-track {
+  background: transparent;
+}
+#viewContainer::-webkit-scrollbar-thumb,
+.sb-nav::-webkit-scrollbar-thumb,
+.drawer-panel::-webkit-scrollbar-thumb,
+.table-wrap::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 999px;
+}
+#viewContainer::-webkit-scrollbar-thumb:hover,
+.sb-nav::-webkit-scrollbar-thumb:hover,
+.drawer-panel::-webkit-scrollbar-thumb:hover,
+.table-wrap::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+.sb-nav {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+.table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+/* --- 2. Refined Glassmorphism Across All Surfaces --- */
+.card-glass,
+.hx-sec,
+.hx-right,
+.kpi-box {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  transition: transform 260ms var(--ease-saas), box-shadow 260ms var(--ease-saas), border-color 220ms ease, background-color 220ms ease;
+}
+.tb-dropdown {
+  background: var(--glass-bg-strong);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow-hover);
+  transform-origin: top right;
+  animation: hxDropdownIn 180ms var(--ease-saas) both;
+}
+.drawer-backdrop {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: hxFadeIn 180ms ease both;
+}
+.drawer-panel {
+  background: var(--glass-bg-strong);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border-left: 1px solid var(--glass-border);
+  box-shadow: -20px 0 60px rgba(0, 0, 0, 0.42);
+  animation: hxDrawerIn 240ms var(--ease-saas) both;
+}
+[data-theme="light"] .drawer-panel {
+  box-shadow: -16px 0 42px rgba(15, 23, 42, 0.14);
+}
+#startFreshModal .card-glass {
+  background: var(--glass-bg-strong);
+  animation: glassCardIn 220ms var(--ease-saas) both;
+}
+.sb-item {
+  transition: background-color 180ms ease, color 180ms ease, transform 180ms var(--ease-saas), box-shadow 180ms ease;
+}
+.sb-item.is-active {
+  box-shadow: 0 8px 22px rgba(37, 99, 235, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+.tb-icon-btn,
+.tb-profile {
+  transition: transform 180ms var(--ease-saas), background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+.tb-icon-btn:hover,
+.tb-profile:hover {
+  transform: translateY(-1px);
+  border-color: var(--glass-border-accent);
+  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.16);
+}
+.tb-icon-btn:active,
+.tb-profile:active {
+  transform: scale(0.95);
+}
+
+/* --- 3. Subtle 3D Depth & Cursor Gradient Sheen (Desktop Pointer Only) --- */
+@media (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .tilt-card {
+    position: relative;
+    overflow: hidden;
+    transform-style: preserve-3d;
+    transform: perspective(900px) rotateX(var(--tilt-rx, 0deg)) rotateY(var(--tilt-ry, 0deg)) translateZ(0);
+    will-change: transform;
+  }
+  .tilt-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    opacity: var(--glow-o, 0);
+    background: radial-gradient(280px circle at var(--glow-x, 50%) var(--glow-y, 50%), rgba(96, 165, 250, 0.14), transparent 65%);
+    transition: opacity 220ms ease;
+    z-index: 0;
+  }
+  [data-theme="light"] .tilt-card::before {
+    background: radial-gradient(280px circle at var(--glow-x, 50%) var(--glow-y, 50%), rgba(37, 99, 235, 0.09), transparent 65%);
+  }
+  .tilt-card:hover {
+    border-color: var(--glass-border-accent);
+    box-shadow: var(--glass-shadow-hover);
+  }
+  .tilt-card > * {
+    position: relative;
+    z-index: 1;
+  }
+}
+
+/* --- 4. View Transitions, Staggered Entrance & Scroll-Reveal --- */
+@keyframes hxDropdownIn {
+  from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes hxFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes hxDrawerIn {
+  from { transform: translateX(28px); opacity: 0.7; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes hxViewEnter {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes hxShimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.view-stage-enter {
+  animation: hxViewEnter 280ms var(--ease-saas) both;
+}
+.saas-reveal {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 380ms var(--ease-saas), transform 380ms var(--ease-saas);
+  transition-delay: calc(var(--stagger-idx, 0) * 45ms);
+}
+.saas-reveal.is-revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
+.saas-skeleton {
+  height: 16px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, rgba(148, 163, 184, 0.08) 25%, rgba(148, 163, 184, 0.2) 50%, rgba(148, 163, 184, 0.08) 75%);
+  background-size: 200% 100%;
+  animation: hxShimmer 1.4s ease-in-out infinite;
+}
+
+/* --- 5. Mobile & Tablet Responsive Overrides --- */
+@media (max-width: 768px) {
+  body:has(#cmdShell:not([hidden])) {
+    overflow: auto;
+    height: auto;
+  }
+  .cmd-shell:not([hidden]) {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+    padding: 10px 12px 20px;
+  }
+  .cmd-workspace {
+    height: auto;
+    overflow: visible;
+  }
+  .cmd-topbar {
+    position: sticky;
+    top: 8px;
+    padding: 10px 12px;
+    border-radius: 16px;
+  }
+  #viewContainer {
+    overflow-y: visible;
+    overflow-x: hidden;
+    padding: 0 0 24px;
+    scrollbar-gutter: auto;
+  }
+  .cmd-sidebar {
+    position: fixed;
+    left: 12px;
+    top: 12px;
+    bottom: 12px;
+    height: auto;
+    max-height: calc(100dvh - 24px);
+    z-index: 90;
+    background: var(--glass-bg-strong);
+    transform: translateX(-120%);
+    transition: transform 240ms var(--ease-saas);
+  }
+  .cmd-sidebar.is-mobile-open {
+    transform: translateX(0);
+    box-shadow: 0 28px 64px rgba(0, 0, 0, 0.58);
+  }
+}
+
+/* --- 6. Reduced Motion Accessibility --- */
+@media (prefers-reduced-motion: reduce) {
+  .saas-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .view-stage-enter,
+  .tb-dropdown,
+  .drawer-backdrop,
+  .drawer-panel,
+  #startFreshModal .card-glass,
+  .saas-skeleton {
+    animation: none !important;
+  }
+  .tilt-card {
+    transform: none !important;
+  }
+}

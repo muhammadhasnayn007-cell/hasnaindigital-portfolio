@@ -17,6 +17,8 @@
   };
 
   window.hxsnTrack = (eventName, metadata = {}) => {
+    const p = (location.pathname || '').toLowerCase();
+    if (p.startsWith('/hxsn-login') || p.startsWith('/hxsn-dashboard') || p.startsWith('/admin') || p.startsWith('/reset-password')) return;
     if (consentValue() !== 'granted' || privacySignal()) return;
     const payload = { eventName, path: location.pathname, metadata, sessionId: getSessionId(), deviceCategory: innerWidth < 640 ? 'mobile' : innerWidth < 1024 ? 'tablet' : 'desktop', referrerHost: document.referrer ? new URL(document.referrer).hostname : null };
     const body = JSON.stringify(payload);

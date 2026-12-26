@@ -47,6 +47,49 @@ const newsletterConfirmHandler = require('./api/newsletter-confirm');
 const newsletterUnsubscribeHandler = require('./api/newsletter-unsubscribe');
 const adminNewsletterHandler = require('./api/admin-newsletter');
 const adminChatHandler = require('./api/admin-chat');
+const { ADMIN_SESSION_COOKIE, parseCookies, verifyAdminSessionCookieValue } = require('./lib/security-monitor');
+
+const HXSN_DASHBOARD_SECTIONS = new Set([
+  'analytics', 'enquiries', 'clients', 'projects', 'services',
+  'newsletter', 'assistant', 'schedule', 'email', 'security',
+  'history', 'activity', 'settings', 'profile'
+]);
+
+function sanitizeAdminNext(raw) {
+  if (typeof raw !== 'string') return '/hxsn-dashboard';
+  const trimmed = raw.trim();
+  if (!trimmed || !trimmed.startsWith('/hxsn-dashboard')) return '/hxsn-dashboard';
+  if (trimmed.startsWith('//') || trimmed.includes('\\') || /[\r\n]/.test(trimmed)) return '/hxsn-dashboard';
+  const [pathname] = trimmed.split(/[?#]/);
+  const clean = pathname.replace(/\/+$/, '');
+  if (clean === '/hxsn-dashboard') return '/hxsn-dashboard';
+  const seg = clean.startsWith('/hxsn-dashboard/') ? clean.slice('/hxsn-dashboard/'.length).split('/')[0] : '';
+  return HXSN_DASHBOARD_SECTIONS.has(seg) ? `/hxsn-dashboard/${seg}` : '/hxsn-dashboard';
+}
+
+function hasValidAdminCookie(req) {
+  const cookies = parseCookies(req.headers.cookie || '');
+  const raw = cookies[ADMIN_SESSION_COOKIE];
+  if (!raw) return false;
+  return Boolean(verifyAdminSessionCookieValue(raw));
+}
+
+function isPrivateAdminPath(p) {
+  const lower = (p || '').toLowerCase();
+  return (
+    lower === '/hxsn-login' ||
+    lower === '/hxsn-login.html' ||
+    lower === '/hxsn-dashboard' ||
+    lower.startsWith('/hxsn-dashboard/') ||
+    lower === '/hxsn-dashboard.html' ||
+    lower === '/admin' ||
+    lower === '/admin.html' ||
+    lower.startsWith('/admin/') ||
+    lower === '/login' ||
+    lower === '/login.html' ||
+    lower === '/reset-password.html'
+  );
+}
 const knowledge = require('./lib/knowledge.json');
 
 const app = express();
@@ -102,7 +145,7 @@ app.use((req, res, next) => {
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   if (process.env.NODE_ENV === 'production') res.setHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
-  if (req.path === '/admin.html' || req.path === '/reset-password.html') {
+  if (isPrivateAdminPath(req.path)) {
     res.setHeader('X-Robots-Tag', 'noindex, nofollow');
     res.setHeader('Cache-Control', 'no-store');
   }
@@ -125,7 +168,7 @@ app.use((req, res, next) => {
     reqPath.endsWith('.lock') ||
     reqPath.endsWith('.md') ||
     reqPath.endsWith('.sql') ||
-    ((reqPath.endsWith('.js') && reqPath !== '/script.js' && reqPath !== '/analytics-client.js' && reqPath !== '/admin.js') || (reqPath.endsWith('.mjs') && reqPath !== '/firebase-client.mjs'))
+    ((reqPath.endsWith('.js') && reqPath !== '/script.js' && reqPath !== '/analytics-client.js' && reqPath !== '/admin.js' && reqPath !== '/optical-contact-glass.js' && reqPath !== '/content-protection.js') || (reqPath.endsWith('.mjs') && reqPath !== '/firebase-client.mjs'))
   ) {
     if (reqPath.startsWith('/api/')) return next();
     return res.status(404).end();
@@ -144,6 +187,30 @@ app.get('/script.js', (req, res) => {
   res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
   res.sendFile(path.join(__dirname, 'script.js'));
+});
+
+app.get('/optical-contact-glass.css', (req, res) => {
+  res.setHeader('Content-Type', 'text/css; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+  res.sendFile(path.join(__dirname, 'optical-contact-glass.css'));
+});
+
+app.get('/optical-contact-glass.js', (req, res) => {
+  res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+  res.sendFile(path.join(__dirname, 'optical-contact-glass.js'));
+});
+
+app.get('/content-protection.css', (req, res) => {
+  res.setHeader('Content-Type', 'text/css; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+  res.sendFile(path.join(__dirname, 'content-protection.css'));
+});
+
+app.get('/content-protection.js', (req, res) => {
+  res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+  res.sendFile(path.join(__dirname, 'content-protection.js'));
 });
 
 app.get('/firebase-client.mjs', (req, res) => {
@@ -198,13 +265,56 @@ app.get('/sitemap.xml', (req, res) => {
   res.sendFile(path.join(__dirname, 'sitemap.xml'));
 });
 
+app.get(['/admin', '/admin.html', '/hxsn-dashboard.html'], (req, res) => {
+  const safeNext = sanitizeAdminNext(req.query.next);
+  const target = req.query.next ? `/hxsn-dashboard?next=${encodeURIComponent(safeNext)}` : '/hxsn-dashboard';
+  return res.redirect(301, req.query.next ? safeNext : target);
+});
+
+app.get(/^\/admin\/([^/]+)\/?$/, (req, res) => {
+  const seg = (req.params[0] || '').toLowerCase();
+  const dest = HXSN_DASHBOARD_SECTIONS.has(seg) ? `/hxsn-dashboard/${seg}` : '/hxsn-dashboard';
+  return res.redirect(301, dest);
+});
+
+app.get(['/login', '/login.html', '/hxsn-login.html'], (req, res) => {
+  const qs = req.query.next ? `?next=${encodeURIComponent(sanitizeAdminNext(req.query.next))}` : '';
+  return res.redirect(301, `/hxsn-login${qs}`);
+});
+
+app.get('/hxsn-login', (req, res) => {
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  res.setHeader('Cache-Control', 'no-store');
+  if (hasValidAdminCookie(req)) {
+    return res.redirect(302, sanitizeAdminNext(req.query.next));
+  }
+  return res.sendFile(path.join(__dirname, 'admin.html'));
+});
+
+app.get(['/hxsn-dashboard', /^\/hxsn-dashboard(?:\/([^/]+))?\/?$/], (req, res) => {
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  res.setHeader('Cache-Control', 'no-store');
+  const seg = (req.params[0] || '').toLowerCase();
+  if (seg && !HXSN_DASHBOARD_SECTIONS.has(seg)) {
+    return res.redirect(302, '/hxsn-dashboard');
+  }
+  if (!hasValidAdminCookie(req)) {
+    const safeNext = sanitizeAdminNext(req.originalUrl || req.path);
+    const qs = safeNext && safeNext !== '/hxsn-dashboard' ? `?next=${encodeURIComponent(safeNext)}` : '';
+    return res.redirect(302, `/hxsn-login${qs}`);
+  }
+  return res.sendFile(path.join(__dirname, 'admin.html'));
+});
+
 const canonicalRedirects = new Map([
   ['/index.html', '/'],
   ['/seo-services/index.html', '/seo-services/'],
   ['/web-development/index.html', '/web-development/'],
   ['/digital-marketing/index.html', '/digital-marketing/'],
   ['/python-development/index.html', '/python-development/'],
-  ['/ui-ux-design/index.html', '/ui-ux-design/']
+  ['/ui-ux-design/index.html', '/ui-ux-design/'],
+  ['/ai-video-animation/index.html', '/ai-video-animation/'],
+  ['/ugc-video-ads/index.html', '/ugc-video-ads/']
 ]);
 app.get([...canonicalRedirects.keys()], (req, res) => {
   res.redirect(301, canonicalRedirects.get(req.path));

@@ -34,3 +34,4 @@ portfolio-app/
 .vercel
 .env*
 .backups/
+supabase/.temp/

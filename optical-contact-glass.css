@@ -1,0 +1,521 @@
+/* ==========================================================================
+   HXSN DIGITAL TECHNOLOGIES — OPTICAL LIQUID GLASS CONTACT EXPERIENCE
+   Strictly scoped to #contact, .contact-form, .glass-contact, recessed
+   optical input lenses, organically morphing dropdowns, and liquid buttons.
+   Preserves layout, typography, colors, validation, and accessibility.
+   ========================================================================== */
+
+:root{
+  --opt-spring:cubic-bezier(.22,1,.36,1);
+  --opt-elastic:cubic-bezier(.34,1.28,.64,1);
+  --opt-blue:#1D4ED8;
+  --opt-blue-bright:#3B82F6;
+  --opt-blue-deep:#1E3A8A;
+  --opt-navy:#0F2342;
+}
+
+/* --------------------------------------------------------------------------
+   0. SUBTLE BACKGROUND DEPTH BEHIND THE UNIFIED GLASS PANEL
+   Gives the full-surface glass real blue light & watermark depth to refract
+   -------------------------------------------------------------------------- */
+#contact .contact-fade{
+  background:linear-gradient(155deg,rgba(219,234,254,.58) 0%,rgba(239,246,255,.72) 55%,rgba(246,249,252,.82) 100%)!important;
+}
+#contact .contact-watermark{
+  color:rgba(29,78,216,.09)!important;
+}
+
+/* --------------------------------------------------------------------------
+   1. COHESIVE, EDGE-TO-EDGE OPTICAL GLASS PROJECT ENQUIRY PANEL
+   Single unified transparent glass material — NO opaque white box,
+   NO thick grey/silver frame, NO duplicate blocking layers.
+   -------------------------------------------------------------------------- */
+#contact .contact-form{
+  position:relative;
+  isolation:isolate;
+  overflow:visible!important;
+  border-radius:26px!important;
+  background:
+    radial-gradient(640px circle at var(--opt-mx,28%) var(--opt-my,18%),rgba(255,255,255,.42) 0%,rgba(219,234,254,.14) 38%,transparent 72%),
+    linear-gradient(148deg,rgba(255,255,255,.30) 0%,rgba(219,234,254,.12) 48%,rgba(255,255,255,.22) 100%)!important;
+  border:1px solid rgba(255,255,255,.68)!important;
+  box-shadow:
+    /* Subtle hairline Fresnel inner specular rim */
+    inset 0 1px 0 rgba(255,255,255,.92),
+    inset 1px 0 0 rgba(255,255,255,.46),
+    inset 0 -1px 0 rgba(29,78,216,.12),
+    /* Soft internal caustic light pool */
+    inset 0 -28px 56px -34px rgba(59,130,246,.24),
+    /* Grounded exterior optical shadow (no thick grey/silver frame) */
+    0 24px 60px -22px rgba(15,35,66,.18),
+    0 6px 20px -10px rgba(29,78,216,.12)!important;
+  backdrop-filter:blur(22px) saturate(190%) brightness(1.04)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(190%) brightness(1.04)!important;
+  transition:height .44s var(--opt-spring),box-shadow .38s var(--opt-spring),border-color .3s ease!important;
+}
+
+/* Remove legacy hover overlay from style.css / liquid-glass.css to avoid double layers */
+#contact .contact-form::before{
+  display:none!important;
+}
+
+/* Unified full-surface specular & hairline edge reflection (zero thick frame) */
+#contact .contact-form .opt-glass-layer{
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  pointer-events:none;
+  z-index:0;
+  overflow:hidden;
+  background:transparent!important;
+}
+#contact .contact-form .opt-glass-layer::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  /* Full-surface cursor-responsive specular sheen + soft blue caustic bounce */
+  background:
+    linear-gradient(128deg,rgba(255,255,255,.32) 0%,transparent 32%,transparent 68%,rgba(147,197,253,.14) 100%),
+    radial-gradient(520px circle at var(--opt-mx,28%) var(--opt-my,16%),rgba(255,255,255,.38) 0%,rgba(219,234,254,.10) 40%,transparent 72%),
+    radial-gradient(380px circle at calc(100% - var(--opt-mx,28%)) 96%,rgba(59,130,246,.14) 0%,transparent 70%);
+  opacity:.95;
+  transition:opacity .35s ease;
+}
+#contact .contact-form .opt-glass-layer::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  padding:1px;
+  border-radius:inherit;
+  /* Delicate hairline white/ice-blue Fresnel rim (no thick silver or rainbow border) */
+  background:conic-gradient(
+    from var(--opt-angle,130deg) at var(--opt-mx,50%) var(--opt-my,50%),
+    rgba(255,255,255,.88) 0deg,
+    rgba(191,219,254,.42) 70deg,
+    rgba(255,255,255,.16) 150deg,
+    rgba(29,78,216,.18) 220deg,
+    rgba(191,219,254,.36) 295deg,
+    rgba(255,255,255,.88) 360deg
+  );
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  mask-composite:exclude;
+  pointer-events:none;
+}
+
+/* Remove thick 22px grey/silver masked ring — keep optical layer seamless edge-to-edge */
+#contact .contact-form .opt-glass-refract{
+  display:none!important;
+}
+
+/* Ensure all internal containers stay transparent and unified inside the glass */
+#contact .contact-form .form-head,
+#contact .contact-form .form-bottom,
+#contact .contact-form .inquiry-fields,
+#contact .contact-form .inquiry-navigation,
+#contact .contact-form .field-row,
+#contact .contact-form .form-group{
+  background:transparent!important;
+  box-shadow:none!important;
+}
+#contact .contact-form .form-head{
+  border-bottom-color:rgba(29,78,216,.12)!important;
+}
+#contact .contact-form .form-badge{
+  background:rgba(255,255,255,.36)!important;
+  border:1px solid rgba(255,255,255,.72)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.88)!important;
+  color:var(--opt-blue)!important;
+}
+#contact .contact-form .inquiry-review{
+  background:linear-gradient(150deg,rgba(255,255,255,.32) 0%,rgba(219,234,254,.16) 100%)!important;
+  border:1px solid rgba(255,255,255,.68)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.82)!important;
+  backdrop-filter:blur(10px) saturate(140%);
+  -webkit-backdrop-filter:blur(10px) saturate(140%);
+}
+#contact .contact-form .privacy-notice{
+  border-top-color:rgba(29,78,216,.12)!important;
+}
+
+/* Ensure all actual form content sits cleanly above the optical backing layer */
+#contact .contact-form > :not(.opt-glass-layer){
+  position:relative;
+  z-index:1;
+}
+
+/* Smooth step morphing transitions (Profile / Brief / Review) */
+#contact .contact-form [data-inquiry-step]{
+  transform-origin:top center;
+}
+#contact .contact-form [data-inquiry-step].inquiry-step-enter{
+  animation:optStepMorph .42s var(--opt-spring) both;
+}
+@keyframes optStepMorph{
+  0%{opacity:0;transform:translate3d(0,12px,0) scale(.988)}
+  100%{opacity:1;transform:translate3d(0,0,0) scale(1)}
+}
+
+/* --------------------------------------------------------------------------
+   2. OPTICAL GLASS CONTACT INFO CARDS (.glass-contact)
+   -------------------------------------------------------------------------- */
+#contact .glass-contact{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  border-radius:20px!important;
+  background:
+    linear-gradient(142deg,rgba(255,255,255,.76) 0%,rgba(238,245,255,.52) 56%,rgba(255,255,255,.68) 100%)!important;
+  border:1px solid rgba(255,255,255,.86)!important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255,255,255,.96),
+    inset 0 -1px 0 rgba(29,78,216,.10),
+    0 0 0 1px rgba(29,78,216,.09),
+    0 14px 34px -14px rgba(15,35,66,.16)!important;
+  backdrop-filter:blur(16px) saturate(165%)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(165%)!important;
+  transition:transform .34s var(--opt-elastic),box-shadow .34s var(--opt-spring),border-color .28s ease!important;
+}
+#contact .glass-contact::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  pointer-events:none;
+  background:radial-gradient(240px circle at var(--opt-mx,25%) var(--opt-my,50%),rgba(255,255,255,.70) 0%,rgba(147,197,253,.18) 42%,transparent 72%);
+  opacity:0;
+  transition:opacity .28s ease;
+}
+#contact .glass-contact:hover{
+  transform:translate3d(4px,-2px,0)!important;
+  border-color:rgba(29,78,216,.28)!important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255,255,255,1),
+    inset 0 -1px 0 rgba(29,78,216,.14),
+    0 0 0 1px rgba(29,78,216,.18),
+    0 20px 42px -14px rgba(29,78,216,.22)!important;
+}
+#contact .glass-contact:hover::before{
+  opacity:1;
+}
+#contact .glass-contact:active{
+  transform:translate3d(2px,0,0) scale(.988)!important;
+}
+
+/* --------------------------------------------------------------------------
+   3. RECESSED OPTICAL GLASS INPUT FIELDS (ZERO TEXT DISTORTION)
+   -------------------------------------------------------------------------- */
+#contact .contact-form .input-wrapper{
+  position:relative;
+  border-radius:14px;
+}
+#contact .contact-form .input-wrapper input,
+#contact .contact-form .input-wrapper textarea,
+#contact .contact-form .custom-select-trigger{
+  position:relative;
+  z-index:1;
+  border-radius:14px!important;
+  background:linear-gradient(180deg,rgba(255,255,255,.46) 0%,rgba(239,246,255,.32) 100%)!important;
+  border:1px solid rgba(255,255,255,.72)!important;
+  box-shadow:
+    /* Recessed inner optical depth */
+    inset 0 2px 5px rgba(15,35,66,.06),
+    inset 0 -1px 0 rgba(255,255,255,.88),
+    /* Subtle convex outer rim */
+    0 1px 0 rgba(255,255,255,.78),
+    0 4px 12px -6px rgba(15,35,66,.10)!important;
+  color:var(--opt-navy)!important;
+  transition:border-color .24s ease,box-shadow .28s var(--opt-spring),background .24s ease,transform .22s var(--opt-spring)!important;
+}
+#contact .contact-form .input-wrapper input:hover,
+#contact .contact-form .input-wrapper textarea:hover,
+#contact .contact-form .custom-select-trigger:hover{
+  background:linear-gradient(180deg,rgba(248,251,255,.92) 0%,rgba(255,255,255,.88) 100%)!important;
+  border-color:rgba(29,78,216,.30)!important;
+  box-shadow:
+    inset 0 2px 4px rgba(15,35,66,.05),
+    inset 0 -1px 0 rgba(255,255,255,.98),
+    0 0 0 1px rgba(255,255,255,.75),
+    0 8px 18px -8px rgba(29,78,216,.16)!important;
+}
+#contact .contact-form .input-wrapper input:focus,
+#contact .contact-form .input-wrapper textarea:focus,
+#contact .contact-form .custom-select-trigger:focus-visible,
+#contact .contact-form .select-wrap.is-open .custom-select-trigger{
+  background:rgba(255,255,255,.95)!important;
+  border-color:var(--opt-blue)!important;
+  outline:none!important;
+  box-shadow:
+    inset 0 1px 3px rgba(29,78,216,.08),
+    inset 0 -1px 0 rgba(255,255,255,.98),
+    0 0 0 3.5px rgba(29,78,216,.14),
+    0 10px 24px -10px rgba(29,78,216,.24)!important;
+}
+
+/* Validation optical feedback */
+#contact .contact-form .form-group.has-error input,
+#contact .contact-form .form-group.has-error textarea{
+  border-color:#DC2626!important;
+  box-shadow:
+    inset 0 2px 4px rgba(220,38,38,.08),
+    0 0 0 3px rgba(220,38,38,.12)!important;
+}
+#contact .contact-form .form-group.is-valid input,
+#contact .contact-form .form-group.is-valid textarea{
+  border-color:rgba(16,185,129,.65)!important;
+  box-shadow:
+    inset 0 1.5px 3px rgba(16,185,129,.08),
+    0 0 0 3px rgba(16,185,129,.10)!important;
+}
+
+/* --------------------------------------------------------------------------
+   4. HYPER-REALISTIC LIQUID GLASS DROPDOWN
+   Grows organically from trigger with gliding liquid selection lens
+   -------------------------------------------------------------------------- */
+#contact .contact-form .select-wrap{
+  position:relative;
+}
+#contact .contact-form .field-row:has(.select-wrap.is-open),
+#contact .contact-form .form-group:has(.select-wrap.is-open){
+  position:relative!important;
+  z-index:60!important;
+}
+#contact .contact-form .select-wrap.is-open{
+  z-index:60!important;
+}
+#contact .contact-form .custom-select-trigger{
+  transition:transform .28s var(--opt-elastic),border-color .24s ease,box-shadow .28s var(--opt-spring),background .24s ease!important;
+}
+#contact .contact-form .custom-select-trigger.is-liquid-selecting{
+  transform:scale(.978)!important;
+}
+#contact .contact-form .select-arrow{
+  transition:transform .32s var(--opt-elastic),color .2s ease!important;
+}
+#contact .contact-form .select-wrap.is-open .select-arrow{
+  transform:translateY(-50%) rotate(180deg)!important;
+  color:var(--opt-blue)!important;
+}
+
+/* Dropdown menu surface: organic expand + optical refraction rim */
+#contact .contact-form .custom-select-menu{
+  position:absolute!important;
+  top:calc(100% + 6px)!important;
+  left:0!important;
+  right:0!important;
+  padding:8px!important;
+  border-radius:18px!important;
+  background:linear-gradient(155deg,rgba(255,255,255,.90) 0%,rgba(239,246,255,.82) 52%,rgba(255,255,255,.88) 100%)!important;
+  border:1px solid rgba(255,255,255,.92)!important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255,255,255,.98),
+    inset 0 -1.5px 0 rgba(29,78,216,.12),
+    inset 0 -14px 28px -18px rgba(59,130,246,.22),
+    0 0 0 1px rgba(29,78,216,.14),
+    0 26px 56px -14px rgba(15,35,66,.26),
+    0 8px 20px -6px rgba(29,78,216,.16)!important;
+  backdrop-filter:blur(22px) saturate(185%) brightness(1.04)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(185%) brightness(1.04)!important;
+  transform-origin:top center!important;
+  transform:translate3d(0,-10px,0) scaleY(.82) scaleX(.97)!important;
+  opacity:0!important;
+  pointer-events:none!important;
+  visibility:hidden!important;
+  transition:
+    transform .36s var(--opt-elastic),
+    opacity .22s ease,
+    border-radius .34s var(--opt-spring),
+    visibility 0s linear .24s!important;
+  overflow:hidden!important;
+}
+#contact .contact-form .select-wrap.is-open .custom-select-menu{
+  transform:translate3d(0,0,0) scaleY(1) scaleX(1)!important;
+  opacity:1!important;
+  pointer-events:auto!important;
+  visibility:visible!important;
+  transition:
+    transform .4s var(--opt-elastic),
+    opacity .2s ease,
+    border-radius .34s var(--opt-spring),
+    visibility 0s linear 0s!important;
+}
+
+/* Interactive gliding liquid selection lens */
+#contact .contact-form .lg-select-lens{
+  position:absolute;
+  left:8px;
+  right:8px;
+  top:0;
+  height:40px;
+  border-radius:11px;
+  pointer-events:none;
+  z-index:0;
+  opacity:0;
+  transform:translate3d(0,0,0);
+  background:linear-gradient(135deg,rgba(219,234,254,.72) 0%,rgba(239,246,255,.55) 55%,rgba(191,219,254,.52) 100%);
+  border:1px solid rgba(255,255,255,.92);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.96),
+    inset 0 -1px 0 rgba(29,78,216,.14),
+    0 4px 14px -4px rgba(29,78,216,.18);
+  transition:
+    transform .28s var(--opt-elastic),
+    height .22s var(--opt-spring),
+    opacity .18s ease;
+  will-change:transform,opacity;
+}
+#contact .contact-form .lg-select-lens.is-active{
+  opacity:1;
+}
+
+/* Sequential option entrance + crisp typography */
+#contact .contact-form .custom-select-option{
+  position:relative;
+  z-index:1;
+  border-radius:11px!important;
+  background:transparent!important;
+  color:var(--opt-navy)!important;
+  opacity:0;
+  transform:translate3d(0,6px,0);
+  transition:opacity .22s ease,transform .28s var(--opt-spring),color .18s ease!important;
+}
+#contact .contact-form .select-wrap.is-open .custom-select-option{
+  opacity:1;
+  transform:translate3d(0,0,0);
+}
+#contact .contact-form .select-wrap.is-open .custom-select-option:nth-child(2){transition-delay:.025s!important}
+#contact .contact-form .select-wrap.is-open .custom-select-option:nth-child(3){transition-delay:.05s!important}
+#contact .contact-form .select-wrap.is-open .custom-select-option:nth-child(4){transition-delay:.075s!important}
+#contact .contact-form .select-wrap.is-open .custom-select-option:nth-child(5){transition-delay:.10s!important}
+#contact .contact-form .select-wrap.is-open .custom-select-option:nth-child(6){transition-delay:.125s!important}
+#contact .contact-form .select-wrap.is-open .custom-select-option:nth-child(7){transition-delay:.15s!important}
+#contact .contact-form .custom-select-option:hover,
+#contact .contact-form .custom-select-option:focus-visible{
+  color:var(--opt-blue)!important;
+  background:transparent!important;
+  outline:none!important;
+}
+#contact .contact-form .custom-select-option[aria-selected="true"]{
+  color:var(--opt-blue)!important;
+  font-weight:700!important;
+  background:rgba(29,78,216,.07)!important;
+}
+
+/* --------------------------------------------------------------------------
+   5. ROYAL-BLUE LIQUID GLASS BUTTONS (.inquiry-next, .submit-btn)
+   -------------------------------------------------------------------------- */
+#contact .contact-form .btn.primary,
+#contact .contact-form .submit-btn{
+  position:relative;
+  overflow:hidden!important;
+  border-radius:14px!important;
+  background:
+    radial-gradient(140% 100% at var(--opt-bx,30%) 0%,rgba(96,165,250,.55) 0%,rgba(37,99,235,0) 58%),
+    linear-gradient(180deg,#2563EB 0%,#1D4ED8 62%,#1E40AF 100%)!important;
+  border:1px solid rgba(255,255,255,.32)!important;
+  box-shadow:
+    /* Curved glass meniscus highlight */
+    inset 0 1.5px 0 rgba(255,255,255,.52),
+    inset 0 -2px 0 rgba(15,23,42,.26),
+    inset 0 -8px 16px -6px rgba(96,165,250,.40),
+    /* Outer optical depth */
+    0 12px 28px -8px rgba(29,78,216,.52),
+    0 4px 10px -2px rgba(15,35,66,.20)!important;
+  color:#FFFFFF!important;
+  transition:transform .28s var(--opt-elastic),box-shadow .28s var(--opt-spring)!important;
+}
+#contact .contact-form .btn.primary:hover,
+#contact .contact-form .submit-btn:hover{
+  transform:translate3d(0,-2px,0)!important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255,255,255,.62),
+    inset 0 -2px 0 rgba(15,23,42,.22),
+    inset 0 -10px 20px -6px rgba(147,197,253,.48),
+    0 18px 36px -8px rgba(29,78,216,.62),
+    0 6px 14px -4px rgba(15,35,66,.24)!important;
+}
+#contact .contact-form .btn.primary:active,
+#contact .contact-form .submit-btn:active{
+  transform:scale(.968)!important;
+  transition-duration:.12s!important;
+}
+
+/* Soft liquid ripple inside royal-blue buttons */
+@keyframes optBtnLiquidRipple{
+  0%{transform:translate3d(-50%,-50%,0) scale(.2);opacity:.55}
+  100%{transform:translate3d(-50%,-50%,0) scale(2.8);opacity:0}
+}
+#contact .contact-form .opt-btn-ripple{
+  position:absolute;
+  width:72px;
+  height:72px;
+  border-radius:50%;
+  pointer-events:none;
+  background:radial-gradient(circle,rgba(255,255,255,.55) 0%,rgba(147,197,253,.24) 48%,transparent 72%);
+  will-change:transform,opacity;
+  animation:optBtnLiquidRipple .56s var(--opt-spring) forwards;
+}
+
+/* Secondary Back button optical glass */
+#contact .contact-form .btn.secondary,
+#contact .contact-form .inquiry-back,
+#contact .contact-form .inquiry-navigation .btn.secondary{
+  border-radius:14px!important;
+  background:linear-gradient(145deg,rgba(255,255,255,.94) 0%,rgba(235,244,255,.86) 100%)!important;
+  border:1px solid rgba(29,78,216,.30)!important;
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.98),0 6px 18px -8px rgba(15,35,66,.16)!important;
+  color:#0F2342!important;
+  -webkit-text-fill-color:#0F2342!important;
+  font-weight:700!important;
+  transition:transform .28s var(--opt-elastic),box-shadow .26s var(--opt-spring),border-color .22s ease,color .2s ease!important;
+}
+#contact .contact-form .btn.secondary:hover,
+#contact .contact-form .inquiry-back:hover,
+#contact .contact-form .inquiry-navigation .btn.secondary:hover{
+  transform:translate3d(0,-2px,0)!important;
+  border-color:rgba(29,78,216,.48)!important;
+  color:#1D4ED8!important;
+  -webkit-text-fill-color:#1D4ED8!important;
+}
+#contact .contact-form .btn.secondary:active,
+#contact .contact-form .inquiry-back:active,
+#contact .contact-form .inquiry-navigation .btn.secondary:active{
+  transform:scale(.97)!important;
+}
+
+/* --------------------------------------------------------------------------
+   6. MOBILE & REDUCED-MOTION PROGRESSIVE FALLBACKS
+   -------------------------------------------------------------------------- */
+@media (max-width:820px){
+  #contact .contact-form,
+  #contact .glass-contact{
+    backdrop-filter:none!important;
+    -webkit-backdrop-filter:none!important;
+    background:rgba(255,255,255,.94)!important;
+  }
+  #contact .contact-form .opt-glass-refract{
+    display:none!important;
+  }
+  #contact .contact-form .custom-select-menu{
+    background:rgba(255,255,255,.97)!important;
+  }
+}
+@media (prefers-reduced-motion:reduce){
+  #contact .contact-form,
+  #contact .glass-contact,
+  #contact .contact-form .custom-select-menu,
+  #contact .contact-form .custom-select-option,
+  #contact .contact-form .lg-select-lens,
+  #contact .contact-form .btn.primary,
+  #contact .contact-form .submit-btn,
+  #contact .contact-form .select-arrow{
+    transition:none!important;
+    animation:none!important;
+  }
+  #contact .contact-form .opt-glass-refract,
+  #contact .contact-form .opt-btn-ripple{
+    display:none!important;
+  }
+}

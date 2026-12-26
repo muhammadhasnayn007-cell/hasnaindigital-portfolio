@@ -11,7 +11,7 @@
     ],
     "fullName": "Muhammad Hasnain",
     "assistantName": "JARVIS (HXSN Assistant)",
-    "title": "Digital Marketer • Web Developer • Python Developer • UI/UX Designer • SEO Specialist",
+    "title": "Digital Marketer • Web Developer • AI Video Creator",
     "email": "muhammadhasnayn007@gmail.com",
     "whatsapp": "https://wa.me/923075777139",
     "location": "Based in Pakistan • Available Worldwide",
@@ -22,7 +22,7 @@
     "availability": "Available for Projects"
   },
   "about": {
-    "introduction": "I'm Muhammad Hasnain, the founder and person behind H.X.S.N Digital Technologies (HXSN Digital Tech), based in Pakistan. I provide digital marketing, technical SEO, website development, UI/UX design, Python automation, and AI-assisted solutions for businesses in Pakistan and internationally.",
+    "introduction": "I'm Muhammad Hasnain, the person behind H.X.S.N Digital Technologies (HXSN Digital Tech), based in Pakistan. I combine digital marketing, technical SEO, website development, UI/UX design, Python automation, AI-powered animation, and creative video advertising to help businesses in Pakistan and internationally build their digital presence and communicate effectively.",
     "pillars": [
       "Strategy & Search Intent: Review relevant queries, audience needs, and business priorities before planning.",
       "Technical & On-Page Foundations: Review page structure, metadata, crawlability, and content accessibility.",
@@ -47,10 +47,10 @@
     }
   ],
   "journey": [
-    "Visual Foundations: Animation and visual storytelling shaped a practical eye for hierarchy, motion, and clear communication.",
+    "Visual Foundations: Formal training in animation and filmmaking shaped a strong sense of visual hierarchy, character motion, pacing, and clear visual storytelling.",
     "Interfaces & Web: UI/UX and web development training expanded that foundation into responsive, accessible digital experiences.",
     "Search & Growth: Connects technical SEO, content strategy, digital marketing, and conversion-focused execution.",
-    "Automation & AI: Python automation and AI-assisted workflows support efficient digital operations."
+    "Automation, AI & Creative Video: Combining Python automation, AI-assisted workflows, AI video animation, and UGC video ad creation for modern digital marketing and visual communication."
   ],
   "services": [
     {
@@ -125,6 +125,30 @@
       ]
     },
     {
+      "id": "ai-video-animation",
+      "title": "AI Video Animation & Storytelling",
+      "pageUrl": "/ai-video-animation/",
+      "summary": "Creative AI-powered animated videos, character-based storytelling, 3D cartoons, and cinematic visual experiences developed to bring ideas and stories to life.",
+      "capabilities": [
+        "3D Cartoon Animation & Character Animation",
+        "Animated Moral Stories & Brand Storytelling",
+        "Cinematic Visual Storytelling & Scene Design",
+        "Storyboarding, Scriptwriting & AI Video Production"
+      ]
+    },
+    {
+      "id": "ugc-video-ads",
+      "title": "AI UGC & Video Ad Creation",
+      "pageUrl": "/ugc-video-ads/",
+      "summary": "Engaging UGC-style video advertisements, product promotional videos, AI-assisted creator content, and short-form marketing videos designed to communicate brand messages and support digital campaigns.",
+      "capabilities": [
+        "UGC-Style Video Ads (transparently structured as AI-assisted promotional concepts, distinct from genuine customer testimonials)",
+        "Product Promotional Videos & Social Media Ads",
+        "AI Avatar & Spokesperson Videos",
+        "Short-Form Content (Reels, TikTok, Shorts) & Ad Scriptwriting"
+      ]
+    },
+    {
       "id": "jarvis",
       "title": "AI Assistant — JARVIS",
       "pageUrl": "/#contact",
@@ -141,13 +165,15 @@
     "frontend": ["Responsive Web Design", "React JS", "WordPress", "Modern CSS", "Accessibility (a11y)"],
     "backend": ["Node.js", "Express", "Python", "REST APIs"],
     "design": ["Figma", "Adobe Photoshop", "Wireframing", "Design Systems", "Prototyping"],
-    "seoAndAnalytics": ["Google Search Console", "Google Analytics 4 (GA4)", "Technical SEO", "On-page SEO", "Off-page SEO", "Local SEO", "Ahrefs", "Keyword Research", "CRO"]
+    "seoAndAnalytics": ["Google Search Console", "Google Analytics 4 (GA4)", "Technical SEO", "On-page SEO", "Off-page SEO", "Local SEO", "Ahrefs", "Keyword Research", "CRO"],
+    "videoAndAnimation": ["AI Video Animation", "3D Cartoon Animation", "Character Animation", "Storyboarding", "AI Prompt Engineering for Video", "UGC-Style Video Ads", "Product Promotional Videos", "AI Avatar & Spokesperson Videos", "Short-Form Ad Editing", "Ad Scriptwriting"]
   },
   "skills": {
     "seoAndGrowth": ["Technical SEO", "On-page SEO", "Off-page SEO", "Keyword Research", "Local SEO", "SEO Audit", "Digital Marketing", "Content Strategy", "Link Building", "Google Search Console", "GA4"],
     "development": ["HTML5", "CSS3", "JavaScript", "React JS", "WordPress", "Python", "Node.js", "Express", "REST APIs"],
     "design": ["UI/UX Design", "Figma", "Adobe Photoshop", "Wireframing", "Design Systems", "Prototyping"],
-    "growth": ["Content Strategy", "Campaigns", "Conversion Rate Optimization", "Analytics", "Social Media Marketing"]
+    "growth": ["Content Strategy", "Campaigns", "Conversion Rate Optimization", "Analytics", "Social Media Marketing"],
+    "videoAndAnimation": ["AI Video Animation", "3D Cartoon Animation", "Character Animation", "Animated Moral Stories", "Cinematic Storytelling", "Storyboarding", "UGC-Style Video Ads", "Product Promotional Videos", "AI Avatar Videos", "Short-Form Ad Creation", "Ad Scriptwriting", "Video Editing"]
   },
   "websiteSections": {
     "home": "#home",
@@ -202,6 +228,28 @@
       "process": "User Journeys → Wireframes → High-Fidelity Mockups → Interactive Prototyping",
       "technologies": ["Figma", "Wireframes", "Design Systems", "Interaction Design"],
       "outcome": "Concept outcome: an accessible UI prototype direction with documented user flows and reusable interface patterns."
+    },
+    {
+      "id": "ai-animated-storytelling",
+      "type": "Video Concept",
+      "title": "AI Animated Storytelling",
+      "category": "AI Video Animation",
+      "challenge": "Developing character-consistent 3D cartoon and cinematic storytelling reels that communicate ideas clearly across digital platforms.",
+      "solution": "Structured an end-to-end AI-assisted video production pipeline covering concepting, scriptwriting, storyboarding, scene generation, pacing, and sound design.",
+      "process": "Concept & Hook → Script & Storyboard → Character & Scene Design → AI Video Generation → Editing & Sound → Multi-Platform Delivery",
+      "technologies": ["AI Video Animation", "3D Cartoon Animation", "Storyboarding", "Scene Design", "Video Editing"],
+      "outcome": "Concept outcome: a showcase direction for character-driven animated stories, explainers, and cinematic brand visuals."
+    },
+    {
+      "id": "ugc-product-video-ads",
+      "type": "Ad Concept",
+      "title": "UGC & Product Video Advertising",
+      "category": "AI UGC & Video Ads",
+      "challenge": "Creating engaging, hook-driven short-form video ads for Reels, TikTok, and YouTube Shorts with clear product messaging.",
+      "solution": "Developed UGC-style promotional concepts, product highlights, and AI-assisted creator ad structures formatted in 9:16, 1:1, and 16:9.",
+      "process": "Hook & Angle → Ad Scriptwriting → Scene & Presenter Setup → Visual Generation → Captions & Pacing → Platform-Ready Export",
+      "technologies": ["UGC-Style Ads", "Product Videos", "AI Avatar Videos", "Ad Scriptwriting", "Short-Form Editing"],
+      "outcome": "Concept outcome: an ethical, transparent UGC-style advertising framework distinct from genuine customer testimonials."
     }
   ],
   "workProcess": [
@@ -215,15 +263,15 @@
   "faqs": [
     {
       "question": "What is H.X.S.N Digital Technologies?",
-      "answer": "H.X.S.N Digital Technologies (also referred to as HXSN Digital Tech or HXSN Digital) is the digital services brand and portfolio of Muhammad Hasnain, focused on SEO, digital marketing, web development, UI/UX design, and Python automation."
+      "answer": "H.X.S.N Digital Technologies (also referred to as HXSN Digital Tech or HXSN Digital) is the digital services brand and portfolio of Muhammad Hasnain, focused on SEO, digital marketing, web development, UI/UX design, Python automation, AI video animation, and AI UGC video ad creation."
     },
     {
       "question": "Who is Muhammad Hasnain and who is behind HXSN Digital Tech?",
-      "answer": "Muhammad Hasnain is a digital marketer, SEO specialist, and web developer based in Pakistan and is the founder behind H.X.S.N Digital Technologies (HXSN Digital Tech)."
+      "answer": "Muhammad Hasnain is a digital marketer, web developer, and AI video creator based in Pakistan and is the founder behind H.X.S.N Digital Technologies (HXSN Digital Tech)."
     },
     {
       "question": "What services does Muhammad Hasnain provide?",
-      "answer": "Through H.X.S.N Digital Technologies, Muhammad Hasnain provides Search Engine Optimization (SEO), Digital Marketing, Social Media Marketing, Website Development, UI/UX Design, Python Automation, and the portfolio AI Assistant (JARVIS)."
+      "answer": "Through H.X.S.N Digital Technologies, Muhammad Hasnain provides Search Engine Optimization (SEO), Digital Marketing, Social Media Marketing, Website Development, UI/UX Design, Python Automation, AI Video Animation & Storytelling, AI UGC & Video Ad Creation, and the portfolio AI Assistant (JARVIS)."
     },
     {
       "question": "Does HXSN Digital Technologies offer SEO services?",
@@ -240,13 +288,38 @@
     {
       "question": "How can I contact Muhammad Hasnain?",
       "answer": "You can submit a project brief through the Contact form, email muhammadhasnayn007@gmail.com directly, message on WhatsApp, or connect on LinkedIn."
+    },
+    {
+      "question": "What types of AI animated videos do you create?",
+      "answer": "H.X.S.N Digital Technologies creates 3D cartoon-style animations, character-based storytelling, animated moral stories, cinematic brand visuals, and short-form animated explainers."
+    },
+    {
+      "question": "Can you create UGC-style video ads for businesses and products?",
+      "answer": "Yes. Muhammad Hasnain creates UGC-style promotional video ads, product showcases, and AI-assisted creator ad concepts tailored for social media campaigns—clearly structured as promotional ad concepts rather than fake customer testimonials."
+    },
+    {
+      "question": "What video aspect ratios and platforms do you support?",
+      "answer": "Videos are delivered in vertical 9:16 (Instagram Reels, TikTok, YouTube Shorts), square 1:1 (feeds), and horizontal 16:9 (YouTube, websites, and presentations)."
+    },
+    {
+      "question": "Do you handle scriptwriting and storyboarding for video projects?",
+      "answer": "Yes. Both AI Video Animation and AI UGC Video Ad projects can include hook ideation, scriptwriting, storyboarding, scene direction, and final editing."
+    },
+    {
+      "question": "How long does an AI animation or video ad project take?",
+      "answer": "Turnaround depends on video duration, number of scenes, script complexity, and revision rounds. Short-form ads typically move faster than multi-scene animated stories; an exact timeline is shared after reviewing your brief."
+    },
+    {
+      "question": "Can video creation be combined with digital marketing or website projects?",
+      "answer": "Yes. Video ads and animated stories can be aligned directly with landing pages, digital marketing funnels, and social media campaigns through H.X.S.N Digital Technologies."
     }
   ],
   "leadQualification": {
     "intentKeywords": [
       "hire", "project", "quote", "cost", "price", "budget", "need a website", "need seo",
       "need python", "build a website", "redesign", "timeline", "inquiry", "contact you",
-      "chahiye", "website banwani hai", "kaam karwana hai", "project banana hai", "seo karwana hai"
+      "video ad", "ugc", "animation", "3d cartoon", "animated video", "reels", "promo video",
+      "chahiye", "website banwani hai", "kaam karwana hai", "project banana hai", "seo karwana hai", "video banwani hai"
     ],
     "categories": {
       "general": "General Visitor",

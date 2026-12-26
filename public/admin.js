@@ -39,6 +39,40 @@
 
   if (state.theme === 'light') document.documentElement.setAttribute('data-theme', 'light');
 
+  const VALID_DASHBOARD_VIEWS = new Set([
+    'dashboard', 'analytics', 'enquiries', 'clients', 'projects', 'services',
+    'newsletter', 'assistant', 'schedule', 'email', 'security',
+    'history', 'activity', 'settings', 'profile'
+  ]);
+
+  function sanitizeDashboardNext(raw) {
+    if (typeof raw !== 'string') return '/hxsn-dashboard';
+    const trimmed = raw.trim();
+    if (!trimmed || !trimmed.startsWith('/hxsn-dashboard')) return '/hxsn-dashboard';
+    if (trimmed.startsWith('//') || trimmed.includes('\\') || /[\r\n]/.test(trimmed)) return '/hxsn-dashboard';
+    const [pathname] = trimmed.split(/[?#]/);
+    const clean = pathname.replace(/\/+$/, '');
+    if (clean === '/hxsn-dashboard') return '/hxsn-dashboard';
+    const seg = clean.startsWith('/hxsn-dashboard/') ? clean.slice('/hxsn-dashboard/'.length).split('/')[0].toLowerCase() : '';
+    return VALID_DASHBOARD_VIEWS.has(seg) ? `/hxsn-dashboard/${seg}` : '/hxsn-dashboard';
+  }
+
+  function pathToView(pathname) {
+    const clean = String(pathname || '').replace(/\/+$/, '').toLowerCase();
+    if (clean === '/hxsn-dashboard' || clean === '/hxsn-login' || !clean.startsWith('/hxsn-dashboard/')) return 'dashboard';
+    const seg = clean.slice('/hxsn-dashboard/'.length).split('/')[0];
+    return VALID_DASHBOARD_VIEWS.has(seg) ? seg : 'dashboard';
+  }
+
+  function viewToPath(viewName) {
+    const v = VALID_DASHBOARD_VIEWS.has(viewName) ? viewName : 'dashboard';
+    return v === 'dashboard' ? '/hxsn-dashboard' : `/hxsn-dashboard/${v}`;
+  }
+
+  if (window.location.pathname.startsWith('/hxsn-dashboard')) {
+    state.view = pathToView(window.location.pathname);
+  }
+
   const escapeHtml = (s) =>
     String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[c]));
 
@@ -139,6 +173,16 @@
   }
 
   function showWorkspace() {
+    if (window.location.pathname === '/hxsn-login' || window.location.pathname === '/admin.html' || window.location.pathname === '/admin') {
+      const nextParam = new URLSearchParams(window.location.search).get('next');
+      const targetPath = sanitizeDashboardNext(nextParam);
+      state.view = pathToView(targetPath);
+      if (window.location.pathname !== targetPath) {
+        window.history.replaceState({ view: state.view }, '', targetPath);
+      }
+    } else if (window.location.pathname.startsWith('/hxsn-dashboard')) {
+      state.view = pathToView(window.location.pathname);
+    }
     $('#loginStage').hidden = true;
     $('#cmdShell').hidden = false;
     if (!state.lastSessionSlideAt) state.lastSessionSlideAt = Date.now();
@@ -162,6 +206,13 @@
     state.mfaToken = '';
     state.lastSessionSlideAt = 0;
     if (state.pollTimer) { clearInterval(state.pollTimer); state.pollTimer = null; }
+    if (window.location.pathname.startsWith('/hxsn-dashboard')) {
+      const safeNext = sanitizeDashboardNext(window.location.pathname);
+      const target = safeNext !== '/hxsn-dashboard' ? `/hxsn-login?next=${encodeURIComponent(safeNext)}` : '/hxsn-login';
+      window.history.replaceState({}, '', target);
+    } else if (window.location.pathname !== '/hxsn-login') {
+      window.history.replaceState({}, '', '/hxsn-login');
+    }
     $('#cmdShell').hidden = true;
     $('#loginStage').hidden = false;
     if (msg) $('#loginFeedback').textContent = msg;
@@ -1547,8 +1598,82 @@
     });
   }
 
+  let _revealObserver = null;
+  function enhanceViewMotion() {
+    const root = $('#viewContainer');
+    if (!root) return;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const canTilt = window.matchMedia('(pointer: fine) and (prefers-reduced-motion: no-preference)').matches;
+
+    if (_revealObserver) {
+      _revealObserver.disconnect();
+      _revealObserver = null;
+    }
+
+    // Wrap tables in .table-wrap for clean horizontal scrolling with styled scrollbar
+    $$('#viewContainer table').forEach((tbl) => {
+      if (!tbl.parentElement?.classList.contains('table-wrap')) {
+        const wrap = document.createElement('div');
+        wrap.className = 'table-wrap';
+        tbl.parentNode.insertBefore(wrap, tbl);
+        wrap.appendChild(tbl);
+      }
+    });
+
+    // Subtle scroll-triggered fade-in/slide-up across all sections (once per element)
+    const cards = $$('#viewContainer .card-glass, #viewContainer .hx-sec, #viewContainer .hx-right, #viewContainer .kpi-box');
+    if (reduceMotion || typeof IntersectionObserver === 'undefined') {
+      cards.forEach((el) => el.classList.add('is-revealed'));
+    } else {
+      const obsRoot = window.innerWidth > 768 ? root : null;
+      _revealObserver = new IntersectionObserver((entries, obs) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-revealed');
+            obs.unobserve(entry.target);
+          }
+        });
+      }, { root: obsRoot, threshold: 0.04, rootMargin: '0px 0px 40px 0px' });
+
+      cards.forEach((el, idx) => {
+        el.style.setProperty('--stagger-idx', String(Math.min(idx, 6)));
+        el.classList.add('saas-reveal');
+        _revealObserver.observe(el);
+      });
+    }
+
+    // Lightweight pointer-only 3D tilt & sheen on KPI/summary cards (not tables/forms/charts)
+    if (canTilt) {
+      const tiltTargets = $$('#viewContainer .hx-stat, #viewContainer .kpi-box, #viewContainer .hx-poster');
+      tiltTargets.forEach((card) => {
+        if (card.dataset.tiltBound === '1') return;
+        card.dataset.tiltBound = '1';
+        card.classList.add('tilt-card');
+        card.addEventListener('pointermove', (ev) => {
+          const rect = card.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+          const px = (ev.clientX - rect.left) / rect.width;
+          const py = (ev.clientY - rect.top) / rect.height;
+          const rx = ((0.5 - py) * 5.2).toFixed(2);
+          const ry = ((px - 0.5) * 5.2).toFixed(2);
+          card.style.setProperty('--tilt-rx', `${rx}deg`);
+          card.style.setProperty('--tilt-ry', `${ry}deg`);
+          card.style.setProperty('--glow-x', `${(px * 100).toFixed(1)}%`);
+          card.style.setProperty('--glow-y', `${(py * 100).toFixed(1)}%`);
+          card.style.setProperty('--glow-o', '1');
+        }, { passive: true });
+        card.addEventListener('pointerleave', () => {
+          card.style.setProperty('--tilt-rx', '0deg');
+          card.style.setProperty('--tilt-ry', '0deg');
+          card.style.setProperty('--glow-o', '0');
+        }, { passive: true });
+      });
+    }
+  }
+
   function renderCurrentView() {
-    $$('.sb-item[data-view]').forEach((b) => b.classList.toggle('is-active', b.dataset.view === state.view));
+    const activeNav = state.view === 'profile' ? 'settings' : state.view;
+    $$('.sb-item[data-view]').forEach((b) => b.classList.toggle('is-active', b.dataset.view === activeNav));
     const map = {
       dashboard: renderDashboardView,
       enquiries: renderEnquiriesView,
@@ -1563,15 +1688,43 @@
       security: renderSecurityView,
       history: renderHistoryView,
       activity: renderActivityView,
-      settings: renderSettingsView
+      settings: renderSettingsView,
+      profile: renderSettingsView
     };
+    const root = $('#viewContainer');
+    if (root && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      root.classList.remove('view-stage-enter');
+      void root.offsetWidth;
+      root.classList.add('view-stage-enter');
+    }
     (map[state.view] || renderDashboardView)();
+    enhanceViewMotion();
     animateVisibleNumbers();
   }
 
-  function switchView(viewName) {
-    state.view = viewName;
-    $('#cmdSidebar')?.classList.remove('is-mobile-open');
+  function switchView(viewName, { pushHistory = true } = {}) {
+    const nextView = VALID_DASHBOARD_VIEWS.has(viewName) ? viewName : 'dashboard';
+    state.view = nextView;
+    if (pushHistory) {
+      const targetPath = viewToPath(nextView);
+      if (window.location.pathname !== targetPath) {
+        window.history.pushState({ view: nextView }, '', targetPath);
+      }
+    }
+    const sb = $('#cmdSidebar');
+    if (sb) {
+      sb.classList.remove('is-mobile-open');
+      $('#mobileMenuBtn')?.setAttribute('aria-expanded', 'false');
+    }
+    const root = $('#viewContainer');
+    if (root) {
+      const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+      if (window.innerWidth > 768) {
+        root.scrollTo({ top: 0, behavior });
+      } else {
+        window.scrollTo({ top: 0, behavior });
+      }
+    }
     renderCurrentView();
   }
 
@@ -1770,6 +1923,11 @@
 
   function bindGlobalEvents() {
     startClock();
+    window.addEventListener('popstate', () => {
+      if (state.token && window.location.pathname.startsWith('/hxsn-dashboard')) {
+        switchView(pathToView(window.location.pathname), { pushHistory: false });
+      }
+    });
 
     let pendingMfaCreds = null;
 
@@ -2002,8 +2160,14 @@
     $$('.sb-item[data-view]').forEach((b) => b.addEventListener('click', () => switchView(b.dataset.view)));
     $('#sbLogoutBtn')?.addEventListener('click', handleLogout);
     $('#ddLogoutBtn')?.addEventListener('click', handleLogout);
-    $('#sbExpandBtn')?.addEventListener('click', () => $('#cmdSidebar').classList.toggle('is-expanded'));
-    $('#mobileMenuBtn')?.addEventListener('click', () => $('#cmdSidebar').classList.toggle('is-mobile-open'));
+    $('#sbExpandBtn')?.addEventListener('click', () => {
+      const expanded = $('#cmdSidebar').classList.toggle('is-expanded');
+      $('#sbExpandBtn')?.setAttribute('aria-expanded', String(expanded));
+    });
+    $('#mobileMenuBtn')?.addEventListener('click', () => {
+      const open = $('#cmdSidebar').classList.toggle('is-mobile-open');
+      $('#mobileMenuBtn')?.setAttribute('aria-expanded', String(open));
+    });
     $('#topCalBtn')?.addEventListener('click', () => switchView('schedule'));
     $('#refreshAllBtn')?.addEventListener('click', () => { loadAllData({ manual: true }); });
     $('#startFreshBtn')?.addEventListener('click', () => {

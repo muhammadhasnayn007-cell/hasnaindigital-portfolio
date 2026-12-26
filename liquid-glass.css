@@ -1,0 +1,975 @@
+/* ==========================================================================
+   HXSN DIGITAL TECHNOLOGIES — GLOBAL LIQUID GLASS DESIGN SYSTEM
+   Apple-inspired optical translucency, specular inner rims, layered depth,
+   and cursor-responsive highlights — preserving brand colors & CWV speed.
+   ========================================================================== */
+
+:root{
+  --lg-navy:#0F2342;
+  --lg-blue:#1D4ED8;
+  --lg-blue-deep:#1E40AF;
+  --lg-sky:#EAF4FF;
+
+  /* Optical glass surfaces */
+  --lg-surface:linear-gradient(145deg,rgba(255,255,255,.80) 0%,rgba(241,247,255,.58) 55%,rgba(255,255,255,.72) 100%);
+  --lg-surface-hover:linear-gradient(145deg,rgba(255,255,255,.90) 0%,rgba(235,244,255,.72) 55%,rgba(255,255,255,.82) 100%);
+  --lg-surface-strong:rgba(255,255,255,.84);
+  --lg-surface-nav:rgba(248,251,255,.78);
+  --lg-surface-input:rgba(255,255,255,.76);
+  --lg-surface-dark:linear-gradient(180deg,rgba(15,35,66,.94) 0%,rgba(10,24,48,.97) 100%);
+
+  /* Specular borders & inner refraction rims */
+  --lg-border:rgba(255,255,255,.78);
+  --lg-border-edge:rgba(29,78,216,.13);
+  --lg-border-hover:rgba(29,78,216,.34);
+  --lg-inner-rim:inset 0 1px 0 rgba(255,255,255,.92),inset 0 -1px 0 rgba(15,35,66,.04),inset 1px 0 0 rgba(255,255,255,.55);
+
+  /* Layered depth shadows */
+  --lg-shadow:0 16px 40px -14px rgba(15,35,66,.12),0 4px 12px rgba(29,78,216,.05);
+  --lg-shadow-hover:0 24px 54px -14px rgba(15,35,66,.18),0 8px 24px rgba(29,78,216,.11);
+  --lg-shadow-panel:0 24px 64px -18px rgba(15,35,66,.16),0 6px 18px rgba(29,78,216,.07);
+
+  /* Standardized Liquid Glass radii */
+  --lg-radius-card:20px;
+  --lg-radius-btn:14px;
+  --lg-radius-input:12px;
+  --lg-radius-panel:24px;
+
+  /* Selective optical blur */
+  --lg-blur:blur(16px) saturate(165%);
+  --lg-blur-nav:blur(20px) saturate(180%);
+  --lg-ease:cubic-bezier(.22,1,.36,1);
+}
+
+/* --------------------------------------------------------------------------
+   1. ATMOSPHERIC LAYERED BACKGROUND (NO HEAVY CPU BLUR)
+   -------------------------------------------------------------------------- */
+body{
+  background:
+    radial-gradient(ellipse 70% 50% at 82% 8%,rgba(59,130,246,.14) 0%,transparent 60%),
+    radial-gradient(ellipse 55% 45% at 12% 22%,rgba(29,78,216,.08) 0%,transparent 58%),
+    radial-gradient(ellipse 60% 50% at 75% 68%,rgba(96,165,250,.10) 0%,transparent 62%),
+    radial-gradient(ellipse 55% 45% at 18% 88%,rgba(15,35,66,.06) 0%,transparent 60%),
+    #F6F9FC!important;
+}
+
+/* --------------------------------------------------------------------------
+   2. NAVIGATION BAR & MOBILE MENU
+   -------------------------------------------------------------------------- */
+.topbar{
+  background:var(--lg-surface-nav)!important;
+  border-bottom:1px solid rgba(255,255,255,.72)!important;
+  box-shadow:var(--lg-inner-rim),0 8px 28px -12px rgba(15,35,66,.10)!important;
+  backdrop-filter:var(--lg-blur-nav)!important;
+  -webkit-backdrop-filter:var(--lg-blur-nav)!important;
+}
+.availability{
+  border-radius:var(--lg-radius-btn)!important;
+  background:var(--lg-surface)!important;
+  border:1px solid var(--lg-border-edge)!important;
+  box-shadow:var(--lg-inner-rim),0 6px 18px -6px rgba(15,35,66,.10)!important;
+  transition:transform .28s var(--lg-ease),box-shadow .28s var(--lg-ease),border-color .28s var(--lg-ease)!important;
+}
+.availability:hover{
+  transform:translateY(-2px)!important;
+  border-color:var(--lg-border-hover)!important;
+  box-shadow:var(--lg-inner-rim),0 12px 26px -8px rgba(29,78,216,.18)!important;
+}
+@media (max-width:960px){
+  .main-nav{
+    border-radius:var(--lg-radius-card)!important;
+    background:rgba(255,255,255,.92)!important;
+    border:1px solid var(--lg-border-edge)!important;
+    box-shadow:var(--lg-inner-rim),var(--lg-shadow-panel)!important;
+    backdrop-filter:var(--lg-blur)!important;
+    -webkit-backdrop-filter:var(--lg-blur)!important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   3. HERO SECTION & PORTRAIT
+   -------------------------------------------------------------------------- */
+.hero.section{
+  background:
+    radial-gradient(ellipse 65% 80% at 72% 40%,rgba(59,130,246,.14) 0%,transparent 62%),
+    radial-gradient(ellipse 45% 60% at 15% 20%,rgba(255,255,255,.85) 0%,transparent 60%),
+    linear-gradient(180deg,#E8F2FF 0%,#F5F9FF 100%)!important;
+  border-bottom:1px solid rgba(29,78,216,.10)!important;
+}
+.hero-portrait .portrait-frame{
+  border-radius:var(--lg-radius-panel)!important;
+  border:1px solid rgba(255,255,255,.82)!important;
+  box-shadow:var(--lg-inner-rim),0 28px 64px -18px rgba(15,35,66,.20),0 0 0 1px rgba(29,78,216,.08)!important;
+}
+.hero-portrait .float-tag{
+  border-radius:var(--lg-radius-btn)!important;
+  background:rgba(255,255,255,.92)!important;
+  border:1px solid rgba(255,255,255,.90)!important;
+  box-shadow:var(--lg-inner-rim),0 12px 28px -8px rgba(15,35,66,.16),0 0 0 1px rgba(29,78,216,.10)!important;
+}
+.lead>span{
+  border-radius:14px!important;
+  background:var(--lg-surface)!important;
+  border:1px solid var(--lg-border-edge)!important;
+  box-shadow:var(--lg-inner-rim),0 6px 18px -6px rgba(15,35,66,.08)!important;
+}
+
+/* --------------------------------------------------------------------------
+   4. GLOBAL LIQUID GLASS CARDS & CONTAINERS (16–24px)
+   -------------------------------------------------------------------------- */
+.glass-card,
+.service-card,
+.about-card,
+.tool,
+.tech-card,
+.testimonial,
+.journey-card,
+.work-method-card,
+.edu-row,
+.seo-card,
+.glass-contact,
+.faq{
+  border-radius:var(--lg-radius-card)!important;
+  background:var(--lg-surface)!important;
+  border:1px solid var(--lg-border-edge)!important;
+  box-shadow:var(--lg-inner-rim),var(--lg-shadow)!important;
+  transition:transform .32s var(--lg-ease),box-shadow .32s var(--lg-ease),border-color .32s var(--lg-ease),background .32s var(--lg-ease)!important;
+}
+.stats,
+.education,
+.process,
+.professional-lower{
+  border-radius:var(--lg-radius-panel)!important;
+  background:var(--lg-surface)!important;
+  border:1px solid var(--lg-border-edge)!important;
+  box-shadow:var(--lg-inner-rim),var(--lg-shadow-panel)!important;
+  overflow:hidden!important;
+}
+.stats>div,
+.professional-lower>*{
+  border-color:rgba(29,78,216,.09)!important;
+}
+
+/* Project Concepts cards (preserves flush 16–20px rounded clip) */
+#projects .project{
+  border-radius:var(--lg-radius-card)!important;
+  background:var(--lg-surface)!important;
+  border:1px solid var(--lg-border-edge)!important;
+  box-shadow:var(--lg-inner-rim),var(--lg-shadow)!important;
+  overflow:hidden!important;
+}
+#projects .project-visual,
+#projects .project-visual img{
+  border-radius:var(--lg-radius-card) var(--lg-radius-card) 0 0!important;
+}
+#projects .project-info{
+  border-radius:0 0 var(--lg-radius-card) var(--lg-radius-card)!important;
+  background:rgba(255,255,255,.72)!important;
+}
+
+/* Cursor-responsive specular sheen on interactive glass surfaces */
+.service-card:hover,
+.project:hover,
+.about-card:hover,
+.tool:hover,
+.tech-card:hover,
+.testimonial:hover,
+.journey-card:hover,
+.work-method-card:hover,
+.seo-card:hover,
+.glass-contact:hover,
+.faq:hover{
+  border-color:var(--lg-border-hover)!important;
+  box-shadow:var(--lg-inner-rim),var(--lg-shadow-hover)!important;
+}
+.service-card:before,
+.project:before,
+.tool:before,
+.testimonial:before,
+.about-card:before{
+  background:radial-gradient(280px circle at var(--mx,50%) var(--my,20%),rgba(255,255,255,.55),rgba(59,130,246,.08) 42%,transparent 72%)!important;
+  opacity:0;
+  transition:opacity .32s var(--lg-ease)!important;
+}
+.service-card:hover:before,
+.project:hover:before,
+.tool:hover:before,
+.testimonial:hover:before,
+.about-card:hover:before{
+  opacity:1!important;
+}
+
+/* Chips & tags */
+.chips span,
+.skill-chips span,
+.glass-pill{
+  border-radius:10px!important;
+  background:rgba(255,255,255,.72)!important;
+  border:1px solid rgba(29,78,216,.14)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9)!important;
+}
+
+/* --------------------------------------------------------------------------
+   5. BUTTONS & CTA ELEMENTS (12–16px)
+   -------------------------------------------------------------------------- */
+.btn,
+.submit-btn,
+.inquiry-navigation .btn,
+.privacy-consent-btn,
+.back-top,
+.chat-chip{
+  border-radius:var(--lg-radius-btn)!important;
+  transition:transform .24s var(--lg-ease),box-shadow .24s var(--lg-ease),border-color .24s var(--lg-ease),background-color .24s var(--lg-ease)!important;
+}
+.btn.primary,
+.submit-btn{
+  background:linear-gradient(180deg,#2563EB 0%,#1D4ED8 100%)!important;
+  border:1px solid rgba(255,255,255,.28)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 10px 26px -8px rgba(29,78,216,.48)!important;
+  color:#FFFFFF!important;
+}
+.btn.primary:hover,
+.submit-btn:hover{
+  transform:translateY(-2px)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 16px 34px -8px rgba(29,78,216,.58)!important;
+}
+.btn.glass,
+.btn.secondary{
+  background:var(--lg-surface)!important;
+  border:1px solid var(--lg-border-edge)!important;
+  box-shadow:var(--lg-inner-rim),0 8px 20px -8px rgba(15,35,66,.12)!important;
+  color:var(--lg-navy)!important;
+}
+.btn.glass:hover,
+.btn.secondary:hover{
+  transform:translateY(-2px)!important;
+  border-color:var(--lg-border-hover)!important;
+  box-shadow:var(--lg-inner-rim),0 14px 28px -8px rgba(29,78,216,.18)!important;
+}
+.btn:active,
+.submit-btn:active,
+.availability:active,
+.chat-launcher:active{
+  transform:scale(.975)!important;
+}
+
+/* --------------------------------------------------------------------------
+   6. CONTACT FORM, INPUTS, DROPDOWNS & MODALS (12–24px)
+   -------------------------------------------------------------------------- */
+.contact-form{
+  border-radius:var(--lg-radius-panel)!important;
+  background:rgba(255,255,255,.86)!important;
+  border:1px solid rgba(255,255,255,.85)!important;
+  box-shadow:var(--lg-inner-rim),var(--lg-shadow-panel),0 0 0 1px rgba(29,78,216,.08)!important;
+}
+.contact-form input,
+.contact-form select,
+.contact-form textarea,
+.chat-input-bar input,
+.custom-select-trigger{
+  border-radius:var(--lg-radius-input)!important;
+  background:var(--lg-surface-input)!important;
+  border:1px solid rgba(29,78,216,.16)!important;
+  box-shadow:inset 0 1px 2px rgba(15,35,66,.04),inset 0 1px 0 rgba(255,255,255,.85)!important;
+  transition:border-color .2s ease,box-shadow .2s ease,background-color .2s ease!important;
+}
+.contact-form input:focus,
+.contact-form select:focus,
+.contact-form textarea:focus,
+.chat-input-bar input:focus{
+  background:rgba(255,255,255,.96)!important;
+  border-color:var(--lg-blue)!important;
+  box-shadow:0 0 0 3px rgba(29,78,216,.14),inset 0 1px 0 rgba(255,255,255,.95)!important;
+}
+.inquiry-review{
+  border-radius:var(--lg-radius-card)!important;
+  background:linear-gradient(145deg,rgba(248,251,255,.92),rgba(239,246,255,.78))!important;
+  border:1px solid rgba(29,78,216,.16)!important;
+  box-shadow:var(--lg-inner-rim)!important;
+}
+.case-modal-card,
+.inquiries-modal-content,
+.privacy-consent-popup{
+  border-radius:var(--lg-radius-panel)!important;
+  box-shadow:var(--lg-inner-rim),0 32px 80px -16px rgba(15,35,66,.28)!important;
+}
+.custom-select-panel{
+  border-radius:16px!important;
+  background:rgba(255,255,255,.94)!important;
+  border:1px solid rgba(29,78,216,.16)!important;
+  box-shadow:var(--lg-inner-rim),0 18px 42px -10px rgba(15,35,66,.18)!important;
+}
+
+/* --------------------------------------------------------------------------
+   7. AI ASSISTANT (JARVIS) LIQUID GLASS INTERFACE
+   -------------------------------------------------------------------------- */
+.chat-drawer{
+  border-radius:var(--lg-radius-panel)!important;
+  background:rgba(255,255,255,.90)!important;
+  border:1px solid rgba(255,255,255,.88)!important;
+  box-shadow:var(--lg-inner-rim),0 28px 70px -16px rgba(15,35,66,.26),0 0 0 1px rgba(29,78,216,.10)!important;
+  backdrop-filter:var(--lg-blur-nav)!important;
+  -webkit-backdrop-filter:var(--lg-blur-nav)!important;
+}
+.chat-header{
+  border-radius:var(--lg-radius-panel) var(--lg-radius-panel) 0 0!important;
+  background:var(--lg-surface-dark)!important;
+}
+.chat-launcher{
+  background:linear-gradient(180deg,#2563EB 0%,#1D4ED8 100%)!important;
+  border:1px solid rgba(255,255,255,.32)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.42),0 14px 34px -8px rgba(29,78,216,.55)!important;
+}
+.chat-launcher:hover{
+  transform:translateY(-3px) scale(1.04)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.52),0 20px 42px -8px rgba(29,78,216,.65)!important;
+}
+
+/* --------------------------------------------------------------------------
+   8. DARK NAVY LIQUID GLASS FOOTER (LOGO & SOCIAL ICONS PRESERVED)
+   -------------------------------------------------------------------------- */
+.footer,
+.premium-footer{
+  background:var(--lg-surface-dark)!important;
+  border-top:1px solid rgba(255,255,255,.12)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10)!important;
+}
+.footer .back-top{
+  background:rgba(255,255,255,.08)!important;
+  border:1px solid rgba(255,255,255,.20)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16)!important;
+}
+.footer .back-top:hover{
+  background:rgba(29,78,216,.85)!important;
+  border-color:rgba(147,197,253,.6)!important;
+}
+
+/* --------------------------------------------------------------------------
+   9. SELECTIVE DESKTOP BLUR & PERFORMANCE / BROWSER FALLBACKS
+   -------------------------------------------------------------------------- */
+@media (min-width:821px){
+  .service-card,
+  .project,
+  .about-card,
+  .tool,
+  .tech-card,
+  .testimonial,
+  .contact-form,
+  .glass-contact,
+  .faq,
+  .stats{
+    backdrop-filter:var(--lg-blur)!important;
+    -webkit-backdrop-filter:var(--lg-blur)!important;
+  }
+}
+@media (max-width:820px){
+  /* Crisp solid-translucent Liquid Glass fallback on mobile (keeps CWV fast) */
+  .glass-card,
+  .service-card,
+  .project,
+  .about-card,
+  .tool,
+  .tech-card,
+  .testimonial,
+  .faq,
+  .contact-form,
+  .glass-contact,
+  .stats,
+  .education,
+  .process{
+    background:rgba(255,255,255,.92)!important;
+    backdrop-filter:none!important;
+    -webkit-backdrop-filter:none!important;
+  }
+}
+@supports not (backdrop-filter:blur(1px)){
+  .topbar,
+  .main-nav,
+  .chat-drawer,
+  .service-card,
+  .project,
+  .contact-form{
+    background:rgba(255,255,255,.96)!important;
+  }
+}
+@media (prefers-reduced-motion:reduce){
+  .glass-card,
+  .service-card,
+  .project,
+  .about-card,
+  .tool,
+  .btn,
+  .submit-btn,
+  .availability,
+  .chat-launcher{
+    transition:none!important;
+  }
+  .service-card:before,
+  .project:before,
+  .tool:before,
+  .testimonial:before,
+  .about-card:before{
+    display:none!important;
+  }
+}
+
+/* ==========================================================================
+   10. REFINED MOTION & MICRO-INTERACTIONS (GPU TRANSFORM/OPACITY ONLY)
+   Subtle aurora drift, CTA specular sweep, logo reveal, and JARVIS orb halo
+   ========================================================================== */
+@keyframes lgAuroraDrift{
+  0%,100%{transform:translate3d(-3%,0,0) scale(1);opacity:.55}
+  50%{transform:translate3d(3%,-2%,0) scale(1.06);opacity:.78}
+}
+@keyframes lgOrbBreath{
+  0%,100%{transform:scale(1);opacity:.38}
+  50%{transform:scale(1.18);opacity:.08}
+}
+@keyframes lgLogoSettle{
+  from{opacity:.85;transform:translate3d(0,3px,0)}
+  to{opacity:1;transform:translate3d(0,0,0)}
+}
+
+/* Subtle cinematic aurora wash behind desktop hero glass (no blur filters) */
+@media (min-width:821px){
+  .hero.section{
+    isolation:isolate;
+  }
+  .hero.section::after{
+    content:"";
+    position:absolute;
+    inset:-10% -5% auto -5%;
+    height:92%;
+    pointer-events:none;
+    z-index:0;
+    background:
+      radial-gradient(ellipse 38% 55% at 28% 36%,rgba(59,130,246,.11) 0%,transparent 70%),
+      radial-gradient(ellipse 40% 52% at 74% 48%,rgba(29,78,216,.10) 0%,transparent 68%);
+    will-change:transform,opacity;
+    animation:lgAuroraDrift 14s ease-in-out infinite;
+  }
+  .hero.section .hero-copy,
+  .hero.section .hero-portrait,
+  .hero.section .hero-services{
+    position:relative;
+    z-index:2;
+  }
+  .hero.section .hero-grid{
+    z-index:0;
+  }
+}
+
+/* Instant non-blocking brand logo settle */
+.topbar .navbar-logo{
+  animation:lgLogoSettle .45s var(--lg-ease) both;
+}
+
+/* Specular light-beam sweep across primary CTAs on hover */
+.btn.primary,
+.submit-btn{
+  overflow:hidden!important;
+}
+.btn.primary::after,
+.submit-btn::after{
+  content:""!important;
+  position:absolute!important;
+  top:0!important;
+  left:-60%!important;
+  width:50%!important;
+  height:100%!important;
+  pointer-events:none!important;
+  background:linear-gradient(105deg,transparent 0%,rgba(255,255,255,.32) 50%,transparent 100%)!important;
+  transform:translate3d(0,0,0) skewX(-18deg)!important;
+  transition:transform .58s var(--lg-ease)!important;
+}
+.btn.primary:hover::after,
+.submit-btn:hover::after{
+  transform:translate3d(380%,0,0) skewX(-18deg)!important;
+}
+
+/* Futuristic subtle JARVIS AI orb breathing ring (GPU transform/opacity) */
+.chat-launcher{
+  position:fixed!important;
+}
+.chat-launcher::before{
+  content:"";
+  position:absolute;
+  inset:-5px;
+  border-radius:50%;
+  border:1.5px solid rgba(59,130,246,.55);
+  pointer-events:none;
+  will-change:transform,opacity;
+  animation:lgOrbBreath 3.2s ease-in-out infinite;
+}
+.chat-launcher.chat-open::before{
+  animation:none;
+  opacity:0;
+}
+
+/* Refined smooth nav link underline transition */
+.main-nav a:after{
+  transition:width .28s var(--lg-ease)!important;
+  border-radius:999px;
+}
+
+/* Respect reduced motion across all new effects */
+@media (prefers-reduced-motion:reduce){
+  .hero.section::after,
+  .topbar .navbar-logo,
+  .chat-launcher::before{
+    animation:none!important;
+  }
+  .btn.primary::after,
+  .submit-btn::after{
+    display:none!important;
+  }
+}
+
+/* ==========================================================================
+   11. ENHANCED LIQUID GLASS CUSTOM CURSOR (EXISTING .hxsn-cursor-* SYSTEM)
+   Ultra-transparent optical lens (never obscures text), adaptive highlights
+   on white/blue/navy/black surfaces, spring motion, and non-stacking ripple.
+   ========================================================================== */
+@media (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .hxsn-cursor-dot,
+  .hxsn-cursor-ring{
+    z-index:9999!important;
+    pointer-events:none!important;
+  }
+  .hxsn-cursor-dot{
+    width:9px;
+    height:9px;
+    margin:-4.5px 0 0 -4.5px;
+    background:radial-gradient(circle at 35% 32%,#FFFFFF 0%,#EFF6FF 75%,#DBEAFE 100%);
+    border:2px solid #1D4ED8;
+    box-shadow:inset 0 1px 1px rgba(255,255,255,.95),0 1px 4px rgba(15,35,66,.22);
+    transition:opacity .16s ease,background .18s ease,border-color .18s ease,box-shadow .18s ease;
+  }
+  .hxsn-cursor-dot.is-hovering{
+    background:radial-gradient(circle at 35% 32%,#3B82F6 0%,#1D4ED8 100%);
+    border-color:#FFFFFF;
+    box-shadow:inset 0 1px 1px rgba(255,255,255,.65),0 1px 5px rgba(29,78,216,.38);
+  }
+  .hxsn-cursor-dot.is-on-blue,
+  .hxsn-cursor-dot.is-on-navy{
+    background:#FFFFFF;
+    border-color:#93C5FD;
+    box-shadow:0 1px 5px rgba(5,8,16,.38);
+  }
+
+  .hxsn-cursor-ring{
+    width:38px;
+    height:38px;
+    margin:-19px 0 0 -19px;
+    /* Ultra-transparent optical center so underlying text stays razor-sharp */
+    background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.22) 0%,rgba(255,255,255,.03) 48%,rgba(29,78,216,.07) 100%);
+    border:1.5px solid rgba(29,78,216,.72);
+    backdrop-filter:blur(1.8px) saturate(150%) brightness(1.03);
+    -webkit-backdrop-filter:blur(1.8px) saturate(150%) brightness(1.03);
+    box-shadow:
+      inset 0 1.5px 1.5px rgba(255,255,255,.88),
+      inset 0 -1.5px 2px rgba(29,78,216,.18),
+      0 0 0 1px rgba(255,255,255,.65),
+      0 6px 16px -6px rgba(29,78,216,.20);
+    transition:opacity .18s ease,width .22s var(--lg-ease),height .22s var(--lg-ease),margin .22s var(--lg-ease),background .2s ease,border-color .2s ease,box-shadow .2s ease;
+    overflow:hidden;
+  }
+  /* Crisp curved top-left glass meniscus reflection (stays transparent) */
+  .hxsn-cursor-ring::before{
+    content:"";
+    position:absolute;
+    inset:2px;
+    border-radius:50%;
+    pointer-events:none;
+    background:linear-gradient(145deg,rgba(255,255,255,.42) 0%,rgba(255,255,255,.04) 30%,transparent 56%,rgba(147,197,253,.14) 100%);
+  }
+  .hxsn-cursor-ring.is-hovering{
+    width:52px;
+    height:52px;
+    margin:-26px 0 0 -26px;
+    background:radial-gradient(circle at 30% 26%,rgba(255,255,255,.20) 0%,rgba(255,255,255,.02) 52%,rgba(29,78,216,.10) 100%);
+    border-color:#1D4ED8;
+    backdrop-filter:blur(2px) saturate(160%) brightness(1.04);
+    -webkit-backdrop-filter:blur(2px) saturate(160%) brightness(1.04);
+    box-shadow:
+      inset 0 1.5px 2px rgba(255,255,255,.92),
+      inset 0 -1.5px 2.5px rgba(29,78,216,.22),
+      0 0 0 1px rgba(255,255,255,.78),
+      0 8px 20px -6px rgba(29,78,216,.24);
+  }
+  /* Keep dimensions stable on press; compression is handled via GPU spring */
+  .hxsn-cursor-ring.is-pressed{
+    width:38px;
+    height:38px;
+    margin:-19px 0 0 -19px;
+    background:radial-gradient(circle at 34% 30%,rgba(255,255,255,.26) 0%,rgba(29,78,216,.14) 100%);
+    border-color:#1D4ED8;
+    box-shadow:
+      inset 0 1px 1.5px rgba(255,255,255,.82),
+      inset 0 -1px 2.5px rgba(29,78,216,.28),
+      0 0 0 1px rgba(255,255,255,.70),
+      0 4px 10px -4px rgba(29,78,216,.26);
+  }
+  .hxsn-cursor-ring.is-hovering.is-pressed{
+    width:52px;
+    height:52px;
+    margin:-26px 0 0 -26px;
+  }
+  /* Adaptive highlight on royal-blue CTA buttons */
+  .hxsn-cursor-ring.is-on-blue{
+    background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.20) 0%,rgba(255,255,255,.02) 55%,rgba(147,197,253,.14) 100%);
+    border-color:rgba(255,255,255,.94);
+    box-shadow:
+      inset 0 1.5px 1.5px rgba(255,255,255,.65),
+      0 0 0 1px rgba(15,35,66,.26),
+      0 6px 16px -6px rgba(5,8,16,.36);
+  }
+  /* Adaptive highlight on dark navy & black surfaces (footer, chat header) */
+  .hxsn-cursor-ring.is-on-navy{
+    background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.18) 0%,rgba(147,197,253,.04) 56%,rgba(5,8,16,.08) 100%);
+    border-color:rgba(255,255,255,.92);
+    box-shadow:
+      inset 0 1.5px 1.5px rgba(255,255,255,.52),
+      inset 0 -1.5px 2px rgba(96,165,250,.22),
+      0 0 0 1px rgba(29,78,216,.48),
+      0 8px 18px -6px rgba(0,0,0,.40);
+  }
+  .hxsn-cursor-ring.is-on-navy::before{
+    background:linear-gradient(145deg,rgba(255,255,255,.32) 0%,rgba(255,255,255,.04) 34%,transparent 58%,rgba(96,165,250,.16) 100%);
+  }
+
+  /* Short, elegant water ripple on left-click (capped against rapid-click stacking) */
+  @keyframes hxsnLiquidRipple{
+    0%{transform:translate3d(-50%,-50%,0) scale(.38);opacity:.64}
+    100%{transform:translate3d(-50%,-50%,0) scale(1.62);opacity:0}
+  }
+  .hxsn-cursor-ripple{
+    position:fixed;
+    top:0;
+    left:0;
+    width:42px;
+    height:42px;
+    border-radius:50%;
+    pointer-events:none;
+    z-index:9998;
+    border:1.5px solid rgba(29,78,216,.52);
+    background:radial-gradient(circle at 35% 32%,rgba(255,255,255,.28) 0%,rgba(147,197,253,.12) 55%,transparent 76%);
+    will-change:transform,opacity;
+    animation:hxsnLiquidRipple .44s var(--lg-ease) forwards;
+  }
+  .hxsn-cursor-ripple.is-on-navy,
+  .hxsn-cursor-ripple.is-on-blue{
+    border-color:rgba(255,255,255,.76);
+    background:radial-gradient(circle at 35% 32%,rgba(255,255,255,.22) 0%,rgba(96,165,250,.10) 55%,transparent 78%);
+  }
+}
+
+@media (pointer:coarse),(prefers-reduced-motion:reduce){
+  .hxsn-cursor-dot,.hxsn-cursor-ring,.hxsn-cursor-ripple{
+    display:none!important;
+  }
+}
+
+/* ==========================================================================
+   12. ADVANCED LIQUID GLASS NAVIGATION & NAVY-TO-BLACK FOOTER
+   Strictly scoped to .topbar / .main-nav / .availability and .footer / .premium-footer
+   ========================================================================== */
+
+/* --- 12A. Navigation bar layered optical glass --- */
+.topbar{
+  background:
+    radial-gradient(480px 140px at var(--nav-mx,25%) 0%,rgba(255,255,255,.72) 0%,rgba(219,234,254,.18) 52%,transparent 80%),
+    linear-gradient(180deg,rgba(255,255,255,.84) 0%,rgba(241,247,255,.68) 100%)!important;
+  border-bottom:1px solid rgba(255,255,255,.82)!important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.98),
+    inset 0 -1px 0 rgba(29,78,216,.12),
+    0 10px 30px -14px rgba(15,35,66,.12)!important;
+  backdrop-filter:blur(22px) saturate(185%) brightness(1.03)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(185%) brightness(1.03)!important;
+  transition:background .32s var(--lg-ease),box-shadow .32s var(--lg-ease),border-color .28s ease!important;
+  overflow:visible;
+}
+/* Subtle chromatic edge refraction hairline at bottom of header */
+.topbar::after{
+  content:"";
+  position:absolute;
+  left:0;
+  right:0;
+  bottom:-1px;
+  height:1.5px;
+  pointer-events:none;
+  background:linear-gradient(90deg,
+    transparent 0%,
+    rgba(29,78,216,.18) 18%,
+    rgba(147,197,253,.62) var(--nav-mx,50%),
+    rgba(255,255,255,.85) calc(var(--nav-mx,50%) + 6%),
+    rgba(29,78,216,.18) 84%,
+    transparent 100%);
+  opacity:.85;
+}
+.topbar.is-scrolled{
+  background:
+    radial-gradient(480px 140px at var(--nav-mx,25%) 0%,rgba(255,255,255,.80) 0%,rgba(219,234,254,.22) 52%,transparent 80%),
+    linear-gradient(180deg,rgba(252,253,255,.92) 0%,rgba(238,245,255,.82) 100%)!important;
+  border-bottom-color:rgba(29,78,216,.16)!important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,1),
+    inset 0 -1px 0 rgba(29,78,216,.16),
+    0 16px 40px -16px rgba(15,35,66,.20),
+    0 4px 12px -6px rgba(29,78,216,.10)!important;
+}
+
+/* Gliding Liquid Glass selection pill behind desktop nav links */
+@media (min-width:961px){
+  .main-nav{
+    position:relative!important;
+    padding:4px 6px;
+    border-radius:999px;
+    background:rgba(255,255,255,.38);
+    border:1px solid rgba(255,255,255,.72);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.92),inset 0 -1px 2px rgba(15,35,66,.04);
+  }
+  .main-nav a{
+    position:relative;
+    z-index:1;
+    padding:9px 12px!important;
+    border-radius:999px;
+    transition:color .22s ease,transform .22s var(--lg-ease)!important;
+  }
+  .main-nav a:after{
+    display:none!important;
+  }
+  .main-nav a:active{
+    transform:scale(.95)!important;
+  }
+  .main-nav a.active,
+  .main-nav a:hover{
+    color:#1D4ED8!important;
+  }
+  .lg-nav-pill{
+    position:absolute;
+    top:4px;
+    left:0;
+    height:calc(100% - 8px);
+    width:64px;
+    border-radius:999px;
+    pointer-events:none;
+    z-index:0;
+    opacity:0;
+    transform:translate3d(0,0,0);
+    background:linear-gradient(155deg,rgba(255,255,255,.94) 0%,rgba(219,234,254,.68) 100%);
+    border:1px solid rgba(255,255,255,.95);
+    box-shadow:
+      inset 0 1.5px 0 rgba(255,255,255,1),
+      inset 0 -1px 0 rgba(29,78,216,.14),
+      0 6px 16px -6px rgba(29,78,216,.24);
+    transition:transform .34s cubic-bezier(.34,1.22,.64,1),width .3s var(--lg-ease),opacity .2s ease;
+    will-change:transform,width,opacity;
+  }
+  .lg-nav-pill.is-visible{
+    opacity:1;
+  }
+}
+
+/* Header availability / CTA pill optical upgrade */
+.topbar .availability{
+  position:relative;
+  overflow:hidden!important;
+  background:linear-gradient(150deg,rgba(255,255,255,.92) 0%,rgba(234,244,255,.74) 100%)!important;
+  border:1px solid rgba(29,78,216,.18)!important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255,255,255,.98),
+    inset 0 -1px 0 rgba(29,78,216,.10),
+    0 8px 20px -8px rgba(15,35,66,.14)!important;
+  transition:transform .28s cubic-bezier(.34,1.24,.64,1),box-shadow .28s var(--lg-ease),border-color .22s ease!important;
+}
+.topbar .availability::before{
+  content:"";
+  position:absolute;
+  top:0;
+  left:-70%;
+  width:52%;
+  height:100%;
+  pointer-events:none;
+  background:linear-gradient(105deg,transparent 0%,rgba(255,255,255,.68) 50%,transparent 100%);
+  transform:skewX(-18deg);
+  transition:transform .56s var(--lg-ease);
+}
+.topbar .availability:hover{
+  transform:translate3d(0,-2px,0)!important;
+  border-color:rgba(29,78,216,.38)!important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255,255,255,1),
+    0 14px 28px -8px rgba(29,78,216,.24)!important;
+}
+.topbar .availability:hover::before{
+  transform:translate3d(340%,0,0) skewX(-18deg);
+}
+.topbar .availability:active{
+  transform:scale(.965)!important;
+}
+
+/* Smooth mobile menu glass drawer animation */
+@media (max-width:960px){
+  .main-nav{
+    border-radius:20px!important;
+    background:linear-gradient(160deg,rgba(255,255,255,.95) 0%,rgba(239,246,255,.90) 100%)!important;
+    border:1px solid rgba(255,255,255,.92)!important;
+    box-shadow:
+      inset 0 1.5px 0 rgba(255,255,255,1),
+      0 24px 60px -16px rgba(15,35,66,.26),
+      0 0 0 1px rgba(29,78,216,.10)!important;
+    backdrop-filter:blur(18px) saturate(165%)!important;
+    -webkit-backdrop-filter:blur(18px) saturate(165%)!important;
+    transform-origin:top center;
+    transition:transform .32s cubic-bezier(.22,1,.36,1),opacity .22s ease!important;
+  }
+}
+
+/* --- 12B. Navy-to-Black Animated Liquid Glass Footer --- */
+@keyframes lgFooterSheen{
+  0%,100%{transform:translate3d(-6%,0,0);opacity:.48}
+  50%{transform:translate3d(6%,0,0);opacity:.78}
+}
+.footer,
+.premium-footer{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden!important;
+  background:
+    radial-gradient(520px 220px at var(--ft-mx,75%) var(--ft-my,20%),rgba(29,78,216,.24) 0%,rgba(15,35,66,.08) 54%,transparent 80%),
+    linear-gradient(155deg,#0F2342 0%,#0A1529 52%,#050810 100%)!important;
+  border-top:1px solid rgba(147,197,253,.28)!important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.22),
+    inset 0 18px 42px -28px rgba(59,130,246,.32)!important;
+}
+/* Slow ambient blue/white specular sweep along footer glass */
+.footer::before,
+.premium-footer::before{
+  content:"";
+  position:absolute;
+  inset:-1px -10% auto -10%;
+  height:140px;
+  pointer-events:none;
+  z-index:0;
+  background:
+    radial-gradient(ellipse 36% 65% at 22% 0%,rgba(59,130,246,.22) 0%,transparent 70%),
+    radial-gradient(ellipse 30% 55% at 78% 0%,rgba(255,255,255,.10) 0%,transparent 68%);
+  will-change:transform,opacity;
+  animation:lgFooterSheen 14s ease-in-out infinite;
+}
+/* Crisp glass top edge highlight */
+.footer::after,
+.premium-footer::after{
+  content:"";
+  position:absolute;
+  top:0;
+  left:0;
+  right:0;
+  height:1px;
+  pointer-events:none;
+  z-index:1;
+  background:linear-gradient(90deg,
+    transparent 0%,
+    rgba(147,197,253,.28) 20%,
+    rgba(255,255,255,.68) var(--ft-mx,50%),
+    rgba(29,78,216,.45) calc(var(--ft-mx,50%) + 12%),
+    transparent 100%);
+}
+.footer > *,
+.premium-footer > *{
+  position:relative;
+  z-index:2;
+}
+@media (min-width:961px){
+  .footer,
+  .premium-footer{
+    padding-right:92px!important;
+  }
+  .footer .footer-main,
+  .footer .footer-copyright,
+  .footer .footer-right{
+    min-width:0!important;
+  }
+}
+
+/* Interactive dark Liquid Glass social icons (preserves authentic brand colors & SVGs) */
+.footer .social-icon,
+.premium-footer .social-icon{
+  position:relative;
+  overflow:hidden;
+  border-radius:12px!important;
+  background:linear-gradient(150deg,rgba(255,255,255,.12) 0%,rgba(15,35,66,.42) 100%)!important;
+  border:1px solid rgba(255,255,255,.20)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 6px 16px -6px rgba(0,0,0,.45)!important;
+  backdrop-filter:blur(10px) saturate(150%);
+  -webkit-backdrop-filter:blur(10px) saturate(150%);
+  transition:transform .28s cubic-bezier(.34,1.26,.64,1),border-color .22s ease,box-shadow .26s var(--lg-ease),background .22s ease!important;
+}
+.footer .social-icon:hover,
+.premium-footer .social-icon:hover{
+  transform:translate3d(0,-3px,0) scale(1.06)!important;
+}
+.footer .social-icon:active,
+.premium-footer .social-icon:active{
+  transform:scale(.94)!important;
+}
+
+/* Premium Liquid Glass Back to Top button */
+.footer .back-top{
+  position:relative;
+  overflow:hidden;
+  border-radius:999px!important;
+  background:linear-gradient(155deg,rgba(255,255,255,.14) 0%,rgba(15,35,66,.52) 100%)!important;
+  border:1px solid rgba(255,255,255,.26)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 8px 20px -8px rgba(0,0,0,.48)!important;
+  backdrop-filter:blur(10px) saturate(150%);
+  -webkit-backdrop-filter:blur(10px) saturate(150%);
+  transition:transform .28s cubic-bezier(.34,1.24,.64,1),background .24s ease,border-color .24s ease,box-shadow .26s var(--lg-ease)!important;
+}
+.footer .back-top:hover{
+  transform:translate3d(0,-2px,0)!important;
+  background:linear-gradient(155deg,#2563EB 0%,#1D4ED8 100%)!important;
+  border-color:rgba(147,197,253,.72)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 12px 26px -8px rgba(29,78,216,.58)!important;
+}
+.footer .back-top:active{
+  transform:scale(.96)!important;
+}
+
+/* Privacy link smooth glass hover transition */
+.footer .footer-privacy-link{
+  transition:color .22s ease,text-decoration-color .22s ease,opacity .22s ease!important;
+}
+.footer .footer-privacy-link:hover{
+  color:#93C5FD!important;
+  text-decoration-color:#93C5FD!important;
+}
+
+/* Respect reduced motion & touch optimization */
+@media (max-width:820px){
+  .footer::before,
+  .premium-footer::before{
+    animation:none!important;
+  }
+  .footer .social-icon,
+  .footer .back-top{
+    backdrop-filter:none!important;
+    -webkit-backdrop-filter:none!important;
+  }
+}
+@media (prefers-reduced-motion:reduce){
+  .topbar,
+  .topbar .availability,
+  .topbar .availability::before,
+  .main-nav,
+  .lg-nav-pill,
+  .footer::before,
+  .footer .social-icon,
+  .footer .back-top{
+    transition:none!important;
+    animation:none!important;
+  }
+}

@@ -120,10 +120,17 @@ setTimeout(async () => {
     assert.strictEqual(serviceRedirect.location, '/seo-services/', 'The service redirect should use its canonical path');
     console.log('✓ [PASS] Service index redirects to its canonical route');
 
-    const adminPage = await get('/admin.html');
-    assert.strictEqual(adminPage.statusCode, 200, 'Admin sign-in page should remain available');
-    assert.strictEqual(adminPage.headers['x-robots-tag'], 'noindex, nofollow', 'Admin page should send a noindex response header');
-    console.log('✓ [PASS] Admin page remains available but is non-indexable');
+    const legacyAdmin = await get('/admin.html');
+    assert.strictEqual(legacyAdmin.statusCode, 301, 'Legacy /admin.html should redirect permanently');
+    assert.strictEqual(legacyAdmin.location, '/hxsn-dashboard', 'Legacy /admin.html should redirect to /hxsn-dashboard');
+    assert.strictEqual(legacyAdmin.headers['x-robots-tag'], 'noindex, nofollow', 'Legacy admin route should send a noindex header');
+    const unauthDash = await get('/hxsn-dashboard');
+    assert.strictEqual(unauthDash.statusCode, 302, 'Unauthenticated /hxsn-dashboard should redirect to /hxsn-login');
+    assert.strictEqual(unauthDash.location, '/hxsn-login', 'Unauthenticated /hxsn-dashboard should redirect to /hxsn-login');
+    const adminPage = await get('/hxsn-login');
+    assert.strictEqual(adminPage.statusCode, 200, 'Branded /hxsn-login page should remain available');
+    assert.strictEqual(adminPage.headers['x-robots-tag'], 'noindex, nofollow', 'Admin login page should send a noindex response header');
+    console.log('✓ [PASS] Branded /hxsn-login & /hxsn-dashboard routing, legacy redirect, and noindex headers verified');
 
     const missingPage = await get('/route-that-does-not-exist');
     assert.strictEqual(missingPage.statusCode, 404, 'Unknown public routes should return 404');

@@ -7,7 +7,9 @@ const publicPages = [
   'seo-services/index.html',
   'digital-marketing/index.html',
   'python-development/index.html',
-  'ui-ux-design/index.html'
+  'ui-ux-design/index.html',
+  'ai-video-animation/index.html',
+  'ugc-video-ads/index.html'
 ];
 
 console.log('=== RUNNING PHASE 10 REGRESSION & ACCESSIBILITY CHECKS ===');
@@ -76,11 +78,11 @@ for (const f of requiredFaviconFiles) {
 }
 for (const htmlFile of [...publicPages, '404.html']) {
   const html = fs.readFileSync(htmlFile, 'utf8');
-  assert(html.includes('/favicon.ico?v=20261213b'), `${htmlFile} must reference /favicon.ico?v=20261213b`);
-  assert(html.includes('/favicon-32x32.png?v=20261213b'), `${htmlFile} must reference /favicon-32x32.png?v=20261213b`);
-  assert(html.includes('/favicon-16x16.png?v=20261213b'), `${htmlFile} must reference /favicon-16x16.png?v=20261213b`);
-  assert(html.includes('/apple-touch-icon.png?v=20261213b'), `${htmlFile} must reference /apple-touch-icon.png?v=20261213b`);
-  assert(html.includes('/site.webmanifest?v=20261213b'), `${htmlFile} must reference /site.webmanifest?v=20261213b`);
+  assert(html.includes('/favicon.ico?v=20261222g'), `${htmlFile} must reference /favicon.ico?v=20261222g`);
+  assert(html.includes('/favicon-32x32.png?v=20261222g'), `${htmlFile} must reference /favicon-32x32.png?v=20261222g`);
+  assert(html.includes('/favicon-16x16.png?v=20261222g'), `${htmlFile} must reference /favicon-16x16.png?v=20261222g`);
+  assert(html.includes('/apple-touch-icon.png?v=20261222g'), `${htmlFile} must reference /apple-touch-icon.png?v=20261222g`);
+  assert(html.includes('/site.webmanifest?v=20261222g'), `${htmlFile} must reference /site.webmanifest?v=20261222g`);
   assert(!html.includes('/images/favicon.svg') && !html.includes('/images/favicon-neon-hxn.png') && !html.includes('vercel-storage.com'), `${htmlFile} must not reference outdated favicons`);
 }
 for (const adminFile of ['admin.html', 'reset-password.html']) {
@@ -91,9 +93,9 @@ for (const adminFile of ['admin.html', 'reset-password.html']) {
 }
 for (const page of publicPages) {
   const html = fs.readFileSync(page, 'utf8');
-  assert(html.includes('/images/brand-monogram-128.png?v=20261213c'), `${page} must use circular monogram brand logo`);
-  assert(html.includes('class="brand-title">HXSN</span>') && html.includes('class="brand-sub">DIGITAL TECHNOLOGIES</span>'), `${page} must render HXSN DIGITAL TECHNOLOGIES lockup`);
-  assert(html.includes('alt="HXSN Digital Technologies"'), `${page} must have alt="HXSN Digital Technologies"`);
+  assert(html.includes('/images/hxsn-digital-tech-logo-440.png?v=20261222l'), `${page} must use retina HXSN Digital Tech logo`);
+  assert(html.includes('alt="HXSN Digital Tech"'), `${page} must have alt="HXSN Digital Tech"`);
+  assert(!html.includes('/images/brand-monogram-128.png'), `${page} must not reference outdated circular monogram brand logo`);
   assert(!html.includes('/images/brand-logo-320.webp') && !html.includes('/images/brand-logo-320.png'), `${page} must not reference outdated rectangular brand logo`);
 }
 console.log('✓ [PASS] Regression: All 7 favicon/manifest assets and 8 HTML pages verified');

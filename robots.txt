@@ -1,5 +1,9 @@
 User-agent: *
 Allow: /
 Disallow: /api/
+Disallow: /hxsn-login
+Disallow: /hxsn-dashboard
+Disallow: /admin.html
+Disallow: /reset-password.html
 
 Sitemap: https://hasnaindigital-portfolio.vercel.app/sitemap.xml

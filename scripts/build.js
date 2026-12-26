@@ -20,7 +20,9 @@ const requiredFiles = [
   'python-development/index.html',
   'seo-services/index.html',
   'ui-ux-design/index.html',
-  'web-development/index.html'
+  'web-development/index.html',
+  'ai-video-animation/index.html',
+  'ugc-video-ads/index.html'
 ];
 
 function validateBuildInputs() {

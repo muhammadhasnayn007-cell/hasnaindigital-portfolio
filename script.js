@@ -57,14 +57,12 @@ document.addEventListener('DOMContentLoaded',()=>{
     const ro=new IntersectionObserver(entries=>entries.forEach(entry=>{
       const element=entry.target;
       if(entry.isIntersecting){
-        const d=Number(element.dataset.delay||0);
+        const d=Math.min(Number(element.dataset.delay||0),180);
         element.style.transitionDelay=`${d}ms`;
         element.classList.add('show');
-      } else {
-        element.style.transitionDelay='0ms';
-        element.classList.remove('show');
+        ro.unobserve(element);
       }
-    }),{threshold:.12,rootMargin:'-8% 0px -8% 0px'});
+    }),{threshold:.05,rootMargin:'0px 0px 40px 0px'});
     reveals.forEach(el=>ro.observe(el));
   } else revealImmediately();
 
@@ -120,15 +118,100 @@ document.addEventListener('DOMContentLoaded',()=>{
   addEventListener('resize',updateScrollProgress,{passive:true});
   updateScrollProgress();
 
-  // Cursor glow + Premium white & blue custom cursor
+  // Advanced Liquid Glass Navigation & Navy-to-Black Footer controller
+  (() => {
+    const topbar = $('.topbar');
+    const nav = $('.main-nav');
+    const footer = $('#siteFooter') || $('.footer');
+    const fine = matchMedia('(pointer:fine)').matches;
+    const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+    if (topbar) {
+      const syncScrolled = () => topbar.classList.toggle('is-scrolled', window.scrollY > 24);
+      addEventListener('scroll', syncScrolled, { passive: true });
+      syncScrolled();
+
+      if (fine && !reduced) {
+        let navRaf = 0, navX = 50;
+        topbar.addEventListener('pointermove', (e) => {
+          if (e.pointerType === 'touch') return;
+          const r = topbar.getBoundingClientRect();
+          navX = Math.max(0, Math.min(100, ((e.clientX - r.left) / r.width) * 100));
+          if (!navRaf) navRaf = requestAnimationFrame(() => {
+            navRaf = 0;
+            topbar.style.setProperty('--nav-mx', `${navX.toFixed(1)}%`);
+          });
+        }, { passive: true });
+      }
+    }
+
+    // Gliding Liquid Glass pill across desktop nav links
+    if (nav && fine && !reduced) {
+      const links = [...nav.querySelectorAll('a')];
+      if (links.length && !nav.querySelector('.lg-nav-pill')) {
+        const pill = document.createElement('span');
+        pill.className = 'lg-nav-pill';
+        pill.setAttribute('aria-hidden', 'true');
+        nav.prepend(pill);
+
+        const movePill = (link) => {
+          if (!link || innerWidth <= 960) {
+            pill.classList.remove('is-visible');
+            return;
+          }
+          pill.style.width = `${link.offsetWidth}px`;
+          pill.style.transform = `translate3d(${link.offsetLeft}px,0,0)`;
+          pill.classList.add('is-visible');
+        };
+        const resetToActive = () => movePill(nav.querySelector('a.active') || null);
+
+        links.forEach((link) => {
+          link.addEventListener('pointerenter', () => movePill(link), { passive: true });
+          link.addEventListener('focus', () => movePill(link));
+        });
+        nav.addEventListener('pointerleave', resetToActive, { passive: true });
+        nav.addEventListener('focusout', () => setTimeout(() => {
+          if (!nav.contains(document.activeElement)) resetToActive();
+        }, 0));
+        addEventListener('resize', resetToActive, { passive: true });
+        requestAnimationFrame(resetToActive);
+      }
+    }
+
+    // Viewport-gated cursor reflection on the navy-to-black footer
+    if (footer && fine && !reduced) {
+      let ftVisible = false, ftRaf = 0, ftX = 50, ftY = 20;
+      const paintFooter = () => {
+        ftRaf = 0;
+        footer.style.setProperty('--ft-mx', `${ftX.toFixed(1)}%`);
+        footer.style.setProperty('--ft-my', `${ftY.toFixed(1)}%`);
+      };
+      footer.addEventListener('pointermove', (e) => {
+        if (!ftVisible || e.pointerType === 'touch') return;
+        const r = footer.getBoundingClientRect();
+        ftX = Math.max(0, Math.min(100, ((e.clientX - r.left) / r.width) * 100));
+        ftY = Math.max(0, Math.min(100, ((e.clientY - r.top) / r.height) * 100));
+        if (!ftRaf) ftRaf = requestAnimationFrame(paintFooter);
+      }, { passive: true });
+
+      if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver((entries) => {
+          ftVisible = entries.some((entry) => entry.isIntersecting);
+        }, { rootMargin: '120px 0px' });
+        io.observe(footer);
+      } else {
+        ftVisible = true;
+      }
+    }
+  })();
+
+  // Cursor glow + Premium white & blue custom cursor (GPU transform-only, zero layout shifts)
   const glow=$('.cursor-glow');
   const finePointer=matchMedia('(pointer:fine)').matches;
   const prefersReducedMotion=matchMedia('(prefers-reduced-motion:reduce)').matches;
-  if(glow&&finePointer) addEventListener('pointermove',e=>{glow.style.left=e.clientX+'px';glow.style.top=e.clientY+'px';},{passive:true});
-  else if(glow)glow.remove();
+  if(glow&&!finePointer) glow.remove();
 
-  if(finePointer&&!prefersReducedMotion){
-    document.documentElement.classList.add('has-premium-cursor');
+  if(finePointer&&!prefersReducedMotion&&!document.querySelector('.hxsn-cursor-ring')){
     const cDot=document.createElement('div');
     const cRing=document.createElement('div');
     cDot.className='hxsn-cursor-dot';
@@ -136,31 +219,126 @@ document.addEventListener('DOMContentLoaded',()=>{
     cDot.setAttribute('aria-hidden','true');
     cRing.setAttribute('aria-hidden','true');
     document.body.append(cRing,cDot);
-    let tx=-100,ty=-100,rx=-100,ry=-100,rafId=0;
-    const renderCursor=()=>{
-      rx+=(tx-rx)*0.2;
-      ry+=(ty-ry)*0.2;
-      cDot.style.transform=`translate3d(${tx}px,${ty}px,0)`;
-      cRing.style.transform=`translate3d(${rx}px,${ry}px,0)`;
-      if(Math.abs(tx-rx)>0.2||Math.abs(ty-ry)>0.2){rafId=requestAnimationFrame(renderCursor);}
-      else{rafId=0;}
-    };
-    addEventListener('pointermove',e=>{
-      tx=e.clientX;ty=e.clientY;
+    let tx=-100,ty=-100,rx=-100,ry=-100,vx=0,vy=0,curScale=1,scaleVel=0,rafId=0,hasPos=false,isPressed=false,isNavy=false,isBlue=false,isText=false;
+    const activateCursor=()=>{
+      document.documentElement.classList.add('has-premium-cursor');
       cDot.classList.add('is-visible');
       cRing.classList.add('is-visible');
+    };
+    const deactivateCursor=()=>{
+      isPressed=false;
+      curScale=1;
+      scaleVel=0;
+      vx=0;
+      vy=0;
+      document.documentElement.classList.remove('has-premium-cursor');
+      cDot.classList.remove('is-visible','is-pressed');
+      cRing.classList.remove('is-visible','is-pressed');
+    };
+    const renderCursor=()=>{
+      // Critically-damped spring follow (zero jitter, snappy responsiveness)
+      const ax=(tx-rx)*0.34;
+      const ay=(ty-ry)*0.34;
+      vx=(vx+ax)*0.58;
+      vy=(vy+ay)*0.58;
+      rx+=vx;
+      ry+=vy;
+      // Spring scale for liquid compression on press & gentle expansion on release
+      const targetScale=isPressed?0.8:1;
+      const sa=(targetScale-curScale)*0.38;
+      scaleVel=(scaleVel+sa)*0.62;
+      curScale+=scaleVel;
+      const dist=Math.hypot(tx-rx,ty-ry);
+      const scaleDiff=Math.abs(targetScale-curScale)+Math.abs(scaleVel);
+      const dotScale=isPressed?0.82:1;
+      const speed=Math.hypot(vx,vy);
+      const stretch=isPressed?0:Math.min(0.12,speed*0.0085);
+      const angle=stretch>0.003?Math.atan2(vy,vx):0;
+      const sx=(1+stretch)*curScale;
+      const sy=(1-stretch*0.55)*curScale;
+      cDot.style.transform=`translate3d(${tx}px,${ty}px,0) scale(${dotScale})`;
+      cRing.style.transform=`translate3d(${rx}px,${ry}px,0) rotate(${angle.toFixed(3)}rad) scale(${sx.toFixed(3)},${sy.toFixed(3)})`;
+      if(glow) glow.style.transform=`translate3d(${tx}px,${ty}px,0) translate(-50%,-50%)`;
+      if(dist>0.15||speed>0.15||stretch>0.003||scaleDiff>0.004){rafId=requestAnimationFrame(renderCursor);}
+      else{
+        rx=tx;ry=ty;vx=0;vy=0;curScale=targetScale;scaleVel=0;
+        cRing.style.transform=`translate3d(${rx}px,${ry}px,0) scale(${curScale.toFixed(3)})`;
+        rafId=0;
+      }
+    };
+    const scheduleRender=()=>{if(!rafId)rafId=requestAnimationFrame(renderCursor);};
+    const spawnRipple=(x,y)=>{
+      // Cap active ripples to prevent stacking during rapid clicks
+      const active=document.querySelectorAll('.hxsn-cursor-ripple');
+      if(active.length>=2)active[0].remove();
+      const ripple=document.createElement('span');
+      ripple.className=isNavy?'hxsn-cursor-ripple is-on-navy':isBlue?'hxsn-cursor-ripple is-on-blue':'hxsn-cursor-ripple';
+      ripple.setAttribute('aria-hidden','true');
+      ripple.style.left=x+'px';
+      ripple.style.top=y+'px';
+      document.body.appendChild(ripple);
+      const cleanup=()=>ripple.remove();
+      ripple.addEventListener('animationend',cleanup,{once:true});
+      setTimeout(cleanup,520);
+    };
+    document.documentElement.addEventListener('pointerenter',e=>{
+      if(e.pointerType==='touch')return;
+      tx=e.clientX;ty=e.clientY;
+      if(!hasPos){rx=tx;ry=ty;hasPos=true;}
+      activateCursor();
+      scheduleRender();
+    },{passive:true});
+    addEventListener('pointermove',e=>{
+      if(e.pointerType==='touch')return;
+      tx=e.clientX;ty=e.clientY;
+      if(!hasPos){rx=tx;ry=ty;hasPos=true;}
+      activateCursor();
       const target=e.target;
-      const isText=Boolean(target&&target.closest&&target.closest('input,textarea,select,[contenteditable]'));
+      isText=Boolean(target&&target.closest&&target.closest('input,textarea,select,[contenteditable]'));
       const isHover=Boolean(!isText&&target&&target.closest&&target.closest('a,button,.project,.service-card,.tool,.faq,.glass-contact,.chat-launcher,.custom-select-trigger,[role="button"]'));
-      const isNavy=Boolean(target&&target.closest&&target.closest('.footer,.premium-footer,.chat-header'));
+      isNavy=Boolean(target&&target.closest&&target.closest('.footer,.premium-footer,.chat-header'));
+      isBlue=Boolean(!isNavy&&target&&target.closest&&target.closest('.btn.primary,.submit-btn,.chat-launcher,.privacy-consent-btn-allow'));
       cDot.classList.toggle('is-text',isText);cRing.classList.toggle('is-text',isText);
       cDot.classList.toggle('is-hovering',isHover);cRing.classList.toggle('is-hovering',isHover);
       cDot.classList.toggle('is-on-navy',isNavy);cRing.classList.toggle('is-on-navy',isNavy);
-      if(!rafId)rafId=requestAnimationFrame(renderCursor);
+      cDot.classList.toggle('is-on-blue',isBlue);cRing.classList.toggle('is-on-blue',isBlue);
+      scheduleRender();
     },{passive:true});
-    addEventListener('pointerdown',()=>cRing.classList.add('is-pressed'),{passive:true});
-    addEventListener('pointerup',()=>cRing.classList.remove('is-pressed'),{passive:true});
-    document.addEventListener('mouseleave',()=>{cDot.classList.remove('is-visible');cRing.classList.remove('is-visible');});
+    addEventListener('pointerdown',e=>{
+      if(e.pointerType==='touch'||e.button!==0)return;
+      tx=e.clientX;ty=e.clientY;
+      if(!hasPos){rx=tx;ry=ty;hasPos=true;}
+      isPressed=true;
+      cDot.classList.add('is-pressed');
+      cRing.classList.add('is-pressed');
+      if(!isText)spawnRipple(e.clientX,e.clientY);
+      scheduleRender();
+    },{passive:true});
+    const releasePress=()=>{
+      if(!isPressed)return;
+      isPressed=false;
+      // Subtle fluid expansion impulse on release
+      scaleVel+=0.08;
+      cDot.classList.remove('is-pressed');
+      cRing.classList.remove('is-pressed');
+      scheduleRender();
+    };
+    addEventListener('pointerup',releasePress,{passive:true});
+    addEventListener('pointercancel',releasePress,{passive:true});
+    document.documentElement.addEventListener('mouseleave',deactivateCursor);
+    addEventListener('blur',deactivateCursor);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)deactivateCursor();});
+  } else if(glow&&finePointer){
+    let gx=-999,gy=-999,gRaf=0;
+    addEventListener('pointermove',e=>{
+      gx=e.clientX;gy=e.clientY;
+      if(!gRaf){
+        gRaf=requestAnimationFrame(()=>{
+          gRaf=0;
+          glow.style.transform=`translate3d(${gx}px,${gy}px,0) translate(-50%,-50%)`;
+        });
+      }
+    },{passive:true});
   }
 
   // Pointer light inside cards + subtle 3D tilt
@@ -184,6 +362,86 @@ document.addEventListener('DOMContentLoaded',()=>{
 
   // Button ripple
   $$('.ripple').forEach(el=>el.addEventListener('pointerdown',e=>{const r=el.getBoundingClientRect(),s=document.createElement('span');s.className='click-ripple';s.style.left=(e.clientX-r.left)+'px';s.style.top=(e.clientY-r.top)+'px';el.appendChild(s);setTimeout(()=>s.remove(),700);}));
+
+  // Interactive Video Concept Preview Modal (MP4 / embed / concept placeholder)
+  (() => {
+    const modal = $('#videoPreviewModal');
+    const stage = $('#videoModalStage');
+    const titleEl = $('#videoModalTitle');
+    const descEl = $('#videoModalDesc');
+    const ctaEl = $('#videoModalCta');
+    const closeBtn = $('#videoModalClose');
+    if (!modal || !stage) return;
+
+    const closeModal = () => {
+      modal.hidden = true;
+      stage.innerHTML = '';
+      document.body.style.overflow = '';
+    };
+    const openModal = (card) => {
+      const title = card.dataset.videoTitle || 'Video Concept Preview';
+      const desc = card.dataset.videoDesc || '';
+      const src = (card.dataset.videoSrc || '').trim();
+      const embed = (card.dataset.videoEmbed || '').trim();
+      const poster = card.dataset.videoPoster || '/images/project-ui.jpg';
+      const cta = card.dataset.videoCta || '/ai-video-animation/';
+      if (titleEl) titleEl.textContent = title;
+      if (descEl) descEl.textContent = desc;
+      if (ctaEl) ctaEl.setAttribute('href', cta);
+
+      stage.innerHTML = '';
+      if (src) {
+        const video = document.createElement('video');
+        video.controls = true;
+        video.preload = 'none';
+        video.playsInline = true;
+        video.poster = poster;
+        const source = document.createElement('source');
+        source.src = src;
+        source.type = 'video/mp4';
+        video.appendChild(source);
+        stage.appendChild(video);
+      } else if (embed) {
+        const iframe = document.createElement('iframe');
+        iframe.src = embed;
+        iframe.title = title;
+        iframe.loading = 'lazy';
+        iframe.allowFullscreen = true;
+        stage.appendChild(iframe);
+      } else {
+        const img = document.createElement('img');
+        img.src = poster;
+        img.alt = title;
+        img.loading = 'lazy';
+        const banner = document.createElement('div');
+        banner.className = 'video-placeholder-banner';
+        banner.innerHTML = '<strong>CONCEPT REEL SLOT READY</strong><span>MP4 playback and embed player are configured. Demo concept videos will appear here once uploaded.</span>';
+        stage.append(img, banner);
+      }
+      modal.hidden = false;
+      document.body.style.overflow = 'hidden';
+      closeBtn?.focus();
+    };
+
+    $$('[data-video-concept="true"]').forEach((card) => {
+      card.setAttribute('tabindex', '0');
+      card.setAttribute('role', 'button');
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('a')) return;
+        e.stopImmediatePropagation();
+        openModal(card);
+      }, true);
+      card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openModal(card);
+        }
+      });
+    });
+    closeBtn?.addEventListener('click', closeModal);
+    modal.querySelectorAll('[data-close-video]').forEach((el) => el.addEventListener('click', closeModal));
+    addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.hidden) closeModal(); });
+  })();
 
   // FAQ — single-open accordion with synced accessibility state
   $$('button.faq').forEach(item=>{
@@ -257,7 +515,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   modal.innerHTML = `
     <div class="case-modal-card" role="dialog" aria-modal="true" aria-label="Project case study">
       <button class="case-modal-close" type="button" aria-label="Close modal">×</button>
-      <div class="case-modal-visual"><img alt=""></div>
+      <div class="case-modal-visual"><img alt="" width="900" height="600" decoding="async"></div>
       <div class="case-modal-content">
         <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
           <span class="case-modal-kicker">SELECTED PROJECT</span>
@@ -549,10 +807,18 @@ document.addEventListener('DOMContentLoaded',()=>{
       try { new URL(value); clearFieldError(urlInput, 'url-error'); } catch { setFieldError(urlInput, 'url-error', 'Please enter a valid URL, including https://.'); }
     });
 
+    const whatsappReqBadge = $('#whatsapp-req');
     const syncContactMethod = () => {
       const whatsappSelected = contactMethodInput?.value === 'WhatsApp';
       if (whatsappGroup) whatsappGroup.hidden = !whatsappSelected;
-      if (whatsappInput) whatsappInput.required = whatsappSelected;
+      if (whatsappInput) {
+        whatsappInput.required = whatsappSelected;
+        whatsappInput.setAttribute('aria-required', String(whatsappSelected));
+      }
+      if (whatsappReqBadge) {
+        whatsappReqBadge.textContent = whatsappSelected ? '*' : '(optional)';
+        whatsappReqBadge.className = whatsappSelected ? 'req' : 'optional';
+      }
       if (!whatsappSelected && whatsappInput) { whatsappInput.value = ''; clearFieldError(whatsappInput, 'whatsapp-error'); }
     };
     contactMethodInput?.addEventListener('change', syncContactMethod);
@@ -1589,40 +1855,57 @@ document.addEventListener('DOMContentLoaded',()=>{
     })
     .catch(() => {});
 
-  // Cinematic scroll depth: keep all visual work on a single animation frame.
+  // Cinematic scroll depth: batch reads before writes on a single animation frame.
   const scrollDepthTargets = $$('[data-scroll-depth], .service-card, .project, .about-card, .tool, .testimonial, .journey-card, .work-method-card');
   let depthRaf = false;
   const updateScrollDepth = () => {
     depthRaf = false;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    scrollDepthTargets.forEach((element, index) => {
+    const vh = innerHeight;
+    const halfVh = Math.max(vh * .5, 1);
+    // Batch all layout reads first to prevent forced synchronous reflow
+    const updates = [];
+    for (let index = 0; index < scrollDepthTargets.length; index++) {
+      const element = scrollDepthTargets[index];
       const rect = element.getBoundingClientRect();
-      if (rect.bottom < -120 || rect.top > innerHeight + 120) return;
-      const distance = (innerHeight * .5 - (rect.top + rect.height * .5)) / Math.max(innerHeight * .5, 1);
+      if (rect.bottom < -120 || rect.top > vh + 120) continue;
+      const distance = (halfVh - (rect.top + rect.height * .5)) / halfVh;
       const progress = Math.max(-1, Math.min(1, distance));
       const direction = index % 2 === 0 ? 1 : -1;
+      updates.push([element, progress, direction]);
+    }
+    // Apply all style writes together
+    for (let i = 0; i < updates.length; i++) {
+      const [element, progress, direction] = updates[i];
       element.style.setProperty('--scroll-depth-y', `${progress * -18}px`);
       element.style.setProperty('--scroll-depth-rx', `${progress * -3.2}deg`);
       element.style.setProperty('--scroll-depth-ry', `${progress * direction * 1.8}deg`);
       element.style.setProperty('--scroll-depth-scale', `${1 - Math.abs(progress) * 0.018}`);
       const visual = element.querySelector('.project-visual, img[data-depth-image]');
       if (visual) visual.style.setProperty('--image-depth-y', `${progress * -22}px`);
-    });
+    }
   };
   addEventListener('scroll', () => { if (!depthRaf) { depthRaf = true; requestAnimationFrame(updateScrollDepth); } }, { passive: true });
-  addEventListener('resize', updateScrollDepth, { passive: true });
-  updateScrollDepth();
+  addEventListener('resize', () => { if (!depthRaf) { depthRaf = true; requestAnimationFrame(updateScrollDepth); } }, { passive: true });
 
-  // Contact image subtle scroll parallax
+  // Contact image subtle scroll parallax (rAF-guarded)
   const contact = $('.contact'), contactImg = $('.contact-bg img');
+  let contactRaf = false;
   const update = () => {
-    if (!contactImg) return;
+    contactRaf = false;
+    if (!contactImg || !contact) return;
     const r = contact.getBoundingClientRect();
     const p = (innerHeight * .5 - (r.top + r.height * .5)) / innerHeight;
     contactImg.style.transform = `scale(1.06) translate3d(0,${Math.max(-18, Math.min(18, p * 22))}px,0)`;
   };
-  addEventListener('scroll', () => requestAnimationFrame(update), { passive: true });
-  update();
+  addEventListener('scroll', () => { if (!contactRaf) { contactRaf = true; requestAnimationFrame(update); } }, { passive: true });
+
+  // Defer non-critical initial layout reads out of the critical load window
+  const deferInitialVisuals = () => {
+    if ('requestIdleCallback' in window) requestIdleCallback(() => { updateScrollDepth(); update(); }, { timeout: 1200 });
+    else setTimeout(() => { updateScrollDepth(); update(); }, 180);
+  };
+  deferInitialVisuals();
 
   // Universal click feedback: links, buttons and cards get a tiny tactile pulse.
   const clickFeedbackTimers = new WeakMap();
@@ -1658,10 +1941,37 @@ document.addEventListener('DOMContentLoaded',()=>{
     });
   }, { passive: true });
 
+  // Safely probe WebGL availability without noisy console errors
+  const createSafeWebGLRenderer = (canvas) => {
+    if (!canvas || typeof THREE === 'undefined' || !window.WebGLRenderingContext || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (canvas) canvas.dataset.webglFallback = 'true';
+      return null;
+    }
+    try {
+      const probe = document.createElement('canvas');
+      const gl = probe.getContext('webgl2') || probe.getContext('webgl') || probe.getContext('experimental-webgl');
+      if (!gl) {
+        canvas.dataset.webglFallback = 'true';
+        return null;
+      }
+      gl.getExtension?.('WEBGL_lose_context')?.loseContext?.();
+      return new THREE.WebGLRenderer({
+        canvas: canvas,
+        alpha: true,
+        antialias: true,
+        powerPreference: 'high-performance'
+      });
+    } catch {
+      canvas.dataset.webglFallback = 'true';
+      return null;
+    }
+  };
+
   // 3D Space & Spatial Plexus Network Animation using Three.js
   const initHero3DAnimation = () => {
     const canvas = document.getElementById('hero-3d-canvas');
-    if (!canvas || typeof THREE === 'undefined' || !window.WebGLRenderingContext || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { if (canvas) canvas.dataset.webglFallback = 'true'; return; }
+    const renderer = createSafeWebGLRenderer(canvas);
+    if (!renderer) return;
 
     const container = canvas.parentElement;
     const scene = new THREE.Scene();
@@ -1670,13 +1980,6 @@ document.addEventListener('DOMContentLoaded',()=>{
     const camera = new THREE.PerspectiveCamera(60, container.clientWidth / container.clientHeight, 0.1, 1000);
     camera.position.z = 25;
 
-    // Create WebGL Renderer with alpha and antialiasing
-    const renderer = new THREE.WebGLRenderer({
-      canvas: canvas,
-      alpha: true,
-      antialias: true,
-      powerPreference: 'high-performance'
-    });
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, window.innerWidth < 768 ? 1 : 1.25));
 
@@ -1889,7 +2192,8 @@ document.addEventListener('DOMContentLoaded',()=>{
   // 3D Services Floating Sacred Geometries using Three.js
   const initServices3DAnimation = () => {
     const canvas = document.getElementById('services-3d-canvas');
-    if (!canvas || typeof THREE === 'undefined' || !window.WebGLRenderingContext || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { if (canvas) canvas.dataset.webglFallback = 'true'; return; }
+    const renderer = createSafeWebGLRenderer(canvas);
+    if (!renderer) return;
 
     const container = canvas.parentElement;
     const scene = new THREE.Scene();
@@ -1897,12 +2201,6 @@ document.addEventListener('DOMContentLoaded',()=>{
     const camera = new THREE.PerspectiveCamera(50, container.clientWidth / container.clientHeight, 0.1, 1000);
     camera.position.z = 20;
 
-    const renderer = new THREE.WebGLRenderer({
-      canvas: canvas,
-      alpha: true,
-      antialias: true,
-      powerPreference: 'high-performance'
-    });
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, window.innerWidth < 768 ? 1 : 1.25));
 
@@ -2005,7 +2303,8 @@ document.addEventListener('DOMContentLoaded',()=>{
   // 3D Contact Interactive Particle Vortex using Three.js
   const initContact3DAnimation = () => {
     const canvas = document.getElementById('contact-3d-canvas');
-    if (!canvas || typeof THREE === 'undefined' || !window.WebGLRenderingContext || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { if (canvas) canvas.dataset.webglFallback = 'true'; return; }
+    const renderer = createSafeWebGLRenderer(canvas);
+    if (!renderer) return;
 
     const container = canvas.parentElement;
     const scene = new THREE.Scene();
@@ -2013,12 +2312,6 @@ document.addEventListener('DOMContentLoaded',()=>{
     const camera = new THREE.PerspectiveCamera(55, container.clientWidth / container.clientHeight, 0.1, 1000);
     camera.position.z = 18;
 
-    const renderer = new THREE.WebGLRenderer({
-      canvas: canvas,
-      alpha: true,
-      antialias: true,
-      powerPreference: 'high-performance'
-    });
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, window.innerWidth < 768 ? 1 : 1.25));
 

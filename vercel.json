@@ -4,7 +4,7 @@
   "buildCommand": "node scripts/build.js",
   "functions": {
     "api/index.js": {
-      "includeFiles": "{server.js,api/**,lib/**,*.html,*.css,*.js,*.txt,*.xml,*.ico,*.png,*.webmanifest,images/**,fonts/**,social-icons/**,digital-marketing/**,python-development/**,seo-services/**,ui-ux-design/**,web-development/**,public/**,firebase-applet-config.json}"
+      "includeFiles": "{server.js,api/**,lib/**,*.html,*/index.html,*.css,*.js,*.txt,*.xml,*.ico,*.png,*.webmanifest,images/**,fonts/**,social-icons/**,public/**,firebase-applet-config.json}"
     }
   },
   "routes": [
@@ -51,6 +51,41 @@
       ]
     },
     {
+      "source": "/liquid-glass.css",
+      "headers": [
+        { "key": "Content-Type", "value": "text/css; charset=utf-8" },
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    },
+    {
+      "source": "/optical-contact-glass.css",
+      "headers": [
+        { "key": "Content-Type", "value": "text/css; charset=utf-8" },
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    },
+    {
+      "source": "/optical-contact-glass.js",
+      "headers": [
+        { "key": "Content-Type", "value": "application/javascript; charset=utf-8" },
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    },
+    {
+      "source": "/content-protection.css",
+      "headers": [
+        { "key": "Content-Type", "value": "text/css; charset=utf-8" },
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    },
+    {
+      "source": "/content-protection.js",
+      "headers": [
+        { "key": "Content-Type", "value": "application/javascript; charset=utf-8" },
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    },
+    {
       "source": "/script.js",
       "headers": [
         { "key": "Content-Type", "value": "application/javascript; charset=utf-8" },
@@ -84,6 +119,18 @@
     },
     {
       "source": "/google1de57ef96b630118.html",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    },
+    {
+      "source": "/social-icons/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    },
+    {
+      "source": "/(favicon\\.ico|favicon-16x16\\.png|favicon-32x32\\.png|apple-touch-icon\\.png|android-chrome-192x192\\.png|android-chrome-512x512\\.png)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
       ]

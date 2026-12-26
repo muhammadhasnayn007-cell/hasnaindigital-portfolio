@@ -10,7 +10,9 @@ const pages = [
   '/web-development/',
   '/digital-marketing/',
   '/python-development/',
-  '/ui-ux-design/'
+  '/ui-ux-design/',
+  '/ai-video-animation/',
+  '/ugc-video-ads/'
 ];
 const titles = new Set();
 const descriptions = new Set();
