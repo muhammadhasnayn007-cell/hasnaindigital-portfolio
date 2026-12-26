@@ -162,7 +162,7 @@ runTest('Mailer: Contact form email template format & HTTPS logo', () => {
     subject: 'New Business Website Inquiry',
     service: 'Web Development',
     message: 'We are looking to develop a modern responsive web platform for our company.',
-    siteUrl: 'https://hasnaindigital-portfolio.vercel.app'
+    siteUrl: 'https://hxsndigital-tech.vercel.app'
   });
 
   assert.ok(html.includes('Ali Khan'), 'Should render sender name');
@@ -170,7 +170,7 @@ runTest('Mailer: Contact form email template format & HTTPS logo', () => {
   assert.ok(html.includes('Web Development'), 'Should render service');
   assert.ok(html.includes('max-width:850px'), 'Should use 850px desktop width');
   assert.ok(html.includes('max-width: 95%'), 'Should include 95% tablet responsive rule');
-  assert.ok(html.includes('https://hasnaindigital-portfolio.vercel.app/android-chrome-192x192.png?v=20261213b'), 'Should use official favicon HTTPS URL');
+  assert.ok(html.includes('https://hxsndigital-tech.vercel.app/android-chrome-192x192.png?v=20261213b'), 'Should use official favicon HTTPS URL');
   assert.ok(!html.includes('cid:hasnain_logo') && !html.includes('/images/logo.png'), 'Must not use old red H logo');
   assert.ok(html.includes('Reply to Client'), 'Should include Reply to Client button');
   assert.ok(!html.includes('Contact Client on WhatsApp'), 'Should hide WhatsApp button when phone/whatsapp unavailable');
@@ -188,7 +188,7 @@ runTest('Mailer: Contact form email template format & HTTPS logo', () => {
     timeline: '4 Weeks',
     message: 'Full SEO audit needed.',
     submittedAt: '2026-12-13T10:38:00.000Z',
-    siteUrl: 'https://hasnaindigital-portfolio.vercel.app'
+    siteUrl: 'https://hxsndigital-tech.vercel.app'
   });
   assert.ok(ahmedHtml.includes('🔴 New Project ALERT — Ahmed Raza | SEO Services'));
   assert.ok(ahmedHtml.includes('Budget: $1,200 • Timeline: 4 Weeks • View complete project details.'));
@@ -202,7 +202,7 @@ runTest('Mailer: Contact form email template format & HTTPS logo', () => {
     email: 'sarah@example.com',
     service: 'Web Development',
     message: 'Need a site.',
-    siteUrl: 'https://hasnaindigital-portfolio.vercel.app'
+    siteUrl: 'https://hxsndigital-tech.vercel.app'
   });
   assert.ok(minimalHtml.includes('Budget: Not specified • Timeline: Flexible • View complete project details.'));
   assert.ok(!minimalHtml.includes('undefined') && !minimalHtml.includes('>null<'));
@@ -225,7 +225,7 @@ runTest('Mailer: Client confirmation email template format', () => {
     budget: '$1,500 - $3,000',
     timeline: '2-4 Weeks',
     message: 'We need a fast responsive website.\nWith SEO and analytics.',
-    siteUrl: 'https://hasnaindigital-portfolio.vercel.app'
+    siteUrl: 'https://hxsndigital-tech.vercel.app'
   });
   const text = buildClientConfirmationEmailText({
     referenceId: 'INQ-CONF01',
@@ -233,7 +233,7 @@ runTest('Mailer: Client confirmation email template format', () => {
     subject: 'New Business Website Inquiry',
     service: 'Web Development',
     message: 'We need a fast responsive website.',
-    siteUrl: 'https://hasnaindigital-portfolio.vercel.app'
+    siteUrl: 'https://hxsndigital-tech.vercel.app'
   });
   assert.ok(html.includes('INQ-CONF01'));
   assert.ok(html.includes('Enquiry Received Successfully'));

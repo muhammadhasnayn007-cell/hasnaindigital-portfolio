@@ -195,8 +195,8 @@ module.exports = async function handler(req, res) {
     if (!recoveryEmail || !isValidEmail(recoveryEmail)) {
       return res.status(400).json({ success: false, error: 'Please provide a valid email address.' });
     }
-    const rawSiteUrl = String(process.env.SITE_URL || 'https://hasnaindigital-portfolio.vercel.app').trim().replace(/\/$/, '');
-    const safeSiteUrl = isAllowedExternalUrl(rawSiteUrl) ? rawSiteUrl : 'https://hasnaindigital-portfolio.vercel.app';
+    const rawSiteUrl = String(process.env.SITE_URL || 'https://hxsndigital-tech.vercel.app').trim().replace(/\/$/, '');
+    const safeSiteUrl = isAllowedExternalUrl(rawSiteUrl) ? rawSiteUrl : 'https://hxsndigital-tech.vercel.app';
     const redirectTo = `${safeSiteUrl}/reset-password.html`;
 
     const authorizedOwnerEmail = String(
@@ -396,8 +396,8 @@ module.exports = async function handler(req, res) {
       });
     }
 
-    const rawSiteUrl = String(process.env.SITE_URL || 'https://hasnaindigital-portfolio.vercel.app').trim().replace(/\/$/, '');
-    const safeSiteUrl = isAllowedExternalUrl(rawSiteUrl) ? rawSiteUrl : 'https://hasnaindigital-portfolio.vercel.app';
+    const rawSiteUrl = String(process.env.SITE_URL || 'https://hxsndigital-tech.vercel.app').trim().replace(/\/$/, '');
+    const safeSiteUrl = isAllowedExternalUrl(rawSiteUrl) ? rawSiteUrl : 'https://hxsndigital-tech.vercel.app';
 
     try {
       // Never auto-grant admin role on signup; user must verify email & be explicitly approved.

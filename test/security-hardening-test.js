@@ -5,8 +5,8 @@ const { verifyTotpCode, generateTotpCode, hashRecoveryCode, verifyAndConsumeReco
 function response() { return { headers: {}, setHeader(key, value) { this.headers[key] = value; } }; }
 
 const allowed = response();
-assert.strictEqual(applyCors({ headers: { origin: 'https://hasnaindigital-portfolio.vercel.app' } }, allowed), true);
-assert.strictEqual(allowed.headers['Access-Control-Allow-Origin'], 'https://hasnaindigital-portfolio.vercel.app');
+assert.strictEqual(applyCors({ headers: { origin: 'https://hxsndigital-tech.vercel.app' } }, allowed), true);
+assert.strictEqual(allowed.headers['Access-Control-Allow-Origin'], 'https://hxsndigital-tech.vercel.app');
 const blocked = response();
 assert.strictEqual(applyCors({ headers: { origin: 'https://attacker.example' } }, blocked), false);
 assert.strictEqual(blocked.headers['Access-Control-Allow-Origin'], undefined);

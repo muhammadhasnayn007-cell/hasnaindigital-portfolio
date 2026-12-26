@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
-const origin = 'https://hasnaindigital-portfolio.vercel.app';
+const origin = 'https://hxsndigital-tech.vercel.app';
 const pages = [
   '/',
   '/seo-services/',

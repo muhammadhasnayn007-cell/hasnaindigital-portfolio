@@ -695,7 +695,7 @@
           <p>${escapeHtml(owner.display_name || 'Muhammad Hasnain')}<br>${escapeHtml(owner.title || 'Digital Marketer & Web Developer')}</p>
           <svg class="hx-art" viewBox="0 0 300 260" preserveAspectRatio="none" aria-hidden="true">${buildPosterWavePaths()}</svg>
           <div class="grow"></div>
-          <a class="hx-poster-btn" href="https://hasnaindigital-portfolio.vercel.app/" target="_blank" rel="noopener noreferrer">View profile ›</a>
+          <a class="hx-poster-btn" href="https://hxsndigital-tech.vercel.app/" target="_blank" rel="noopener noreferrer">View profile ›</a>
         </section>
 
         <section class="hx-sec hx-bars">

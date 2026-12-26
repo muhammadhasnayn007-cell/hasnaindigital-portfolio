@@ -95,12 +95,22 @@ const knowledge = require('./lib/knowledge.json');
 const app = express();
 const PORT = process.env.PORT || 3000;
 const allowedOrigins = new Set([
+  'https://hxsndigital-tech.vercel.app',
   'https://hasnaindigital-portfolio.vercel.app',
   'http://localhost:3000',
   'http://127.0.0.1:3000',
   ...(process.env.ALLOWED_ORIGINS || '').split(',').map(value => value.trim()).filter(Boolean)
 ]);
 app.set('trust proxy', process.env.NODE_ENV === 'production' ? 1 : false);
+
+// Permanently redirect legacy Vercel domain requests to the canonical branded domain
+app.use((req, res, next) => {
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim().toLowerCase();
+  if (host === 'hasnaindigital-portfolio.vercel.app' && (req.method === 'GET' || req.method === 'HEAD') && !req.path.startsWith('/api/')) {
+    return res.redirect(301, `https://hxsndigital-tech.vercel.app${req.originalUrl || '/'}`);
+  }
+  return next();
+});
 
 // CORS is an origin allowlist, not authentication.
 app.use(cors({

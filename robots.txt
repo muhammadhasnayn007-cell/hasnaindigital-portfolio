@@ -6,4 +6,4 @@ Disallow: /hxsn-dashboard
 Disallow: /admin.html
 Disallow: /reset-password.html
 
-Sitemap: https://hasnaindigital-portfolio.vercel.app/sitemap.xml
+Sitemap: https://hxsndigital-tech.vercel.app/sitemap.xml
