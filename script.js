@@ -1519,6 +1519,26 @@ document.addEventListener('DOMContentLoaded',()=>{
       }
     });
 
+    // Cursor-responsive Liquid Glass specular reflection on the JARVIS drawer
+    if (window.matchMedia('(pointer: fine)').matches && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      let chatLightRaf = 0;
+      let chatLightX = 50;
+      let chatLightY = 18;
+      chatDrawer.addEventListener('pointermove', e => {
+        const rect = chatDrawer.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        chatLightX = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+        chatLightY = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+        if (!chatLightRaf) {
+          chatLightRaf = requestAnimationFrame(() => {
+            chatDrawer.style.setProperty('--chat-lg-x', `${chatLightX.toFixed(1)}%`);
+            chatDrawer.style.setProperty('--chat-lg-y', `${chatLightY.toFixed(1)}%`);
+            chatLightRaf = 0;
+          });
+        }
+      }, { passive: true });
+    }
+
     const isNearChatBottom = () => {
       if (!chatMessages) return true;
       return chatMessages.scrollHeight - chatMessages.scrollTop - chatMessages.clientHeight < 96;
