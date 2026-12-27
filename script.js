@@ -486,12 +486,12 @@ document.addEventListener('DOMContentLoaded',()=>{
     'Web Development': {
       title: 'BUSINESS WEBSITE BUILD',
       type: 'Demo Project',
-      challenge: 'Designing a responsive business portfolio with a dark visual system, accessible controls, and a clear path from discovery to enquiry.',
-      solution: 'Built the front-end structure, responsive navigation, contact flow, SEO foundations, and supporting Node.js API routes for this portfolio demo.',
-      role: 'Portfolio concept: strategy, UX direction, front-end implementation, API integration, and QA.',
+      challenge: 'Designing a responsive business website with a dark visual system, accessible controls, and a clear path from discovery to enquiry.',
+      solution: 'Built the front-end structure, responsive navigation, contact flow, SEO foundations, and supporting Node.js API routes for this website demo.',
+      role: 'Website concept: strategy, UX direction, front-end implementation, API integration, and QA.',
       process: 'UI Prototyping → Responsive Coding → API Integration → Accessibility Testing',
       technologies: ['HTML5', 'CSS3', 'JavaScript', 'Node.js', 'Express', 'REST APIs'],
-      deliverables: ['Responsive portfolio structure', 'Contact and enquiry flow', 'SEO and accessibility foundations'],
+      deliverables: ['Responsive website structure', 'Contact and enquiry flow', 'SEO and accessibility foundations'],
       outcome: 'Concept outcome: a responsive case-study direction for demonstrating web development and enquiry workflows.',
       tags: ['HTML/CSS', 'JAVASCRIPT', 'RESPONSIVE'],
       img: 'images/project-web.jpg'
@@ -963,7 +963,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 
     const buildDirectMailtoUrl = (payload, referenceId = '') => {
       const refTag = referenceId ? ` [${referenceId}]` : '';
-      const mailSubject = encodeURIComponent(`[Portfolio Inquiry]${refTag} ${payload.subject || 'Project Enquiry'} - ${payload.name || 'Client'}`);
+      const mailSubject = encodeURIComponent(`[Website Inquiry]${refTag} ${payload.subject || 'Project Enquiry'} - ${payload.name || 'Client'}`);
       const detailLines = [
         referenceId ? `Reference ID: ${referenceId}` : null,
         `Name: ${payload.name || ''}`,

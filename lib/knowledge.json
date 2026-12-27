@@ -152,9 +152,9 @@
       "id": "jarvis",
       "title": "AI Assistant — JARVIS",
       "pageUrl": "/#contact",
-      "summary": "Portfolio AI assistant built for H.X.S.N Digital Technologies to guide visitors, explain services, and support project discovery.",
+      "summary": "Website AI assistant built for H.X.S.N Digital Technologies to guide visitors, explain services, and support project discovery.",
       "capabilities": [
-        "Portfolio, skills, education, and project guidance",
+        "Website, skills, education, and project guidance",
         "Multilingual understanding across English, Urdu, Roman Urdu, and Hindi",
         "Project discovery and handoff to the Contact form"
       ]
@@ -212,8 +212,8 @@
       "type": "Demo Project",
       "title": "Business Website Build",
       "category": "Web Development",
-      "challenge": "Designing a responsive business portfolio with a dark visual system, accessible controls, and a clear path from discovery to enquiry.",
-      "solution": "Built the front-end structure, responsive navigation, contact flow, SEO foundations, and supporting Node.js API routes for this portfolio demo.",
+      "challenge": "Designing a responsive business website with a dark visual system, accessible controls, and a clear path from discovery to enquiry.",
+      "solution": "Built the front-end structure, responsive navigation, contact flow, SEO foundations, and supporting Node.js API routes for this website demo.",
       "process": "UI Prototyping → Responsive Coding → API Integration → Accessibility Testing",
       "technologies": ["HTML5", "CSS3", "JavaScript", "Node.js", "Express", "REST APIs"],
       "outcome": "Concept outcome: a responsive case-study direction for demonstrating web development and enquiry workflows."
@@ -263,7 +263,7 @@
   "faqs": [
     {
       "question": "What is H.X.S.N Digital Technologies?",
-      "answer": "H.X.S.N Digital Technologies (also referred to as HXSN Digital Tech or HXSN Digital) is the digital services brand and portfolio of Muhammad Hasnain, focused on SEO, digital marketing, web development, UI/UX design, Python automation, AI video animation, and AI UGC video ad creation."
+      "answer": "H.X.S.N Digital Technologies (also referred to as HXSN Digital Tech or HXSN Digital) is the official digital services brand and website of Muhammad Hasnain, focused on SEO, digital marketing, web development, UI/UX design, Python automation, AI video animation, and AI UGC video ad creation."
     },
     {
       "question": "Who is Muhammad Hasnain and who is behind HXSN Digital Tech?",
@@ -271,7 +271,7 @@
     },
     {
       "question": "What services does Muhammad Hasnain provide?",
-      "answer": "Through H.X.S.N Digital Technologies, Muhammad Hasnain provides Search Engine Optimization (SEO), Digital Marketing, Social Media Marketing, Website Development, UI/UX Design, Python Automation, AI Video Animation & Storytelling, AI UGC & Video Ad Creation, and the portfolio AI Assistant (JARVIS)."
+      "answer": "Through H.X.S.N Digital Technologies, Muhammad Hasnain provides Search Engine Optimization (SEO), Digital Marketing, Social Media Marketing, Website Development, UI/UX Design, Python Automation, AI Video Animation & Storytelling, AI UGC & Video Ad Creation, and the website AI Assistant (JARVIS)."
     },
     {
       "question": "Does HXSN Digital Technologies offer SEO services?",
